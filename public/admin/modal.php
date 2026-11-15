@@ -133,11 +133,13 @@ require_once __DIR__ . '/../../lib/i18n.php';
   }
 
   // Any button with .js-modal opens the template named by its data-form.
+  // Call through window.openModal (not the local binding) so pages that
+  // wrap it (users.php) can inject onOpen behaviour for these clicks.
   document.addEventListener('click', function (e) {
     const btn = e.target.closest ? e.target.closest('.js-modal') : null;
     if (!btn) return;
     e.preventDefault();
-    openModal(btn.dataset.form, {
+    window.openModal(btn.dataset.form, {
       title: btn.dataset.title || '',
       submit: btn.dataset.submit || DEFAULT_SUBMIT,
       trigger: btn
