@@ -766,5 +766,20 @@
   "Whole country": "ທົ່ວປະເທດ",
   "Read-only access: you can view every screen but cannot make changes.": "ການເຂົ້າເຖິງແບບອ່ານເທົ່ານັ້ນ: ທ່ານສາມາດເບິ່ງໄດ້ທຸກໜ້າ ແຕ່ບໍ່ສາມາດແກ້ໄຂໄດ້.",
   "Parcel(s)": "ຕອນດິນ",
-  "Plan": "ແຜນຜັງ"
+  "Plan": "ແຜນຜັງ",
+  "Officer": "ພະນັກງານ",
+  "Manager": "ຜູ້ບໍລິຫານ",
+  "Admin": "ຜູ້ຄຸ້ມຄອງລະບົບ",
+  "Add account": "ເພີ່ມບັນຊີ",
+  "Edit user": "ແກ້ໄຂຜູ້ໃຊ້",
+  "Update user": "ປັບປຸງຜູ້ໃຊ້",
+  "Cash collection agent": "ຜູ້ບໍລິການເກັບເງິນສົດ",
+  "Agent role": "ບົດບາດຜູ້ບໍລິການ",
+  "Agent village": "ບ້ານຂອງຜູ້ບໍລິການ",
+  "Agent licence no.": "ເລກບັດອະນຸມັດ",
+  "Village head": "ຄະນະບ້ານ",
+  "Representative": "ຕົວແທນ",
+  "Agent": "ຜູ້ບໍລິການ",
+  "Agent accounts sign in to the citizen app and collect land-tax cash for any parcel in their district.": "ບັນຊີຜູ້ບໍລິການເຂົ້າໃຊ້ແອັບພະນະກຸ່ມ ແລະ ເກັບເງິນພາສີທີ່ດິນສົດໄດ້ທຸກຕອນດິນໃນເມືອງຂອງຕົນ.",
+  "Optional": "ຕາມຕ້ອງການ"
 }

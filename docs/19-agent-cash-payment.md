@@ -12,7 +12,7 @@ Enable **community agents** (village heads, secretaries, trusted locals) to coll
 |--------|------|---------|
 | `payment_method` | enum (`bank_transfer`, `cash_agent`) | Distinguish cash-agent payments |
 | `agent_id` | FK → `users.id` | Link to agent who collected |
-| `agent_role` | varchar (village_head/secretary/agent) | Agent's formal role |
+| `agent_role` | varchar (`village_head`/`agent`) | Agent's formal role (Village head ຄະນະບ້ານ / Representative ຕົວແທນ) |
 | `payer_name` | varchar | Payer name if different from obligation owner |
 | `payer_phone` | varchar | Payer phone if different |
 | `payer_id_card` | varchar | Payer ID card number |
@@ -211,7 +211,7 @@ Enable **community agents** (village heads, secretaries, trusted locals) to coll
 | Receipt printing | PDF generation + share (Bluetooth thermal printer phase 2) |
 | Handover verification | Officer manually selects batch from list + scans agent QR (phase 1: list only) |
 | Commission tracking | Out of scope for MVP |
-| Agent roles | Single "agent" type; `agent_role` field for reporting only |
+| Agent roles | Two: Village head (`village_head`, ຄະນະບ້ານ) / Representative (`agent`, ຕົວແທນ); reporting only |
 
 ---
 

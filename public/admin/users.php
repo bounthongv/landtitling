@@ -128,9 +128,9 @@ if ($linkingUser > 0) {
         <?php if ($role === 'admin'): ?>
         <button class="btn btn-green js-modal" type="button"
           data-form="staff-form"
-          data-title="<?= te('Add staff') ?>"
-          data-submit="<?= te('Add staff') ?>"
-          data-do-action="user_create"><?= te('Add staff') ?></button>
+          data-title="<?= te('Add account') ?>"
+          data-submit="<?= te('Add account') ?>"
+          data-do-action="user_create"><?= te('Add account') ?></button>
         <?php endif; ?>
       </div>
       <table style="margin-bottom:16px;">
@@ -264,17 +264,16 @@ if ($linkingUser > 0) {
         <option value="province"><?= te('Province') ?></option>
         <option value="district"><?= te('District') ?></option>
       </select></div>
-      <div class="form-group"><label><?= te("District") ?></label><select name="district_id" id="modal-district" autocomplete="off">
-        <option value="0"><?= te("---") ?></option>
-        <?php foreach ($districts as $d): ?>
-          <option value="
-            <?= (int)$d['id'] ?>"><?= e($d['name']) ?></option>
+      <div class="form-group"><label><?= te("Province") ?></label><select name="province_id" id="modal-province" autocomplete="off">
+        <option value="0"><?= te("All") ?></option>
+        <?php $isLo = i18n_current() === 'lo'; foreach ($provinces as $p): ?>
+          <option value="<?= (int)$p['id'] ?>"><?= e($isLo ? ($p['name_lo'] ?? '') : ($p['name_en'] ?? ($p['name_lo'] ?? ''))) ?></option>
         <?php endforeach; ?>
       </select></div>
-      <div class="form-group"><label><?= te("Province") ?></label><select name="province_id" id="modal-province" autocomplete="off">
-        <?php foreach ($provinces as $p): ?>
-          <option value="
-            <?= (int)$p['id'] ?>"><?= e($p['name_lo']) ?></option>
+      <div class="form-group"><label><?= te("District") ?></label><select name="district_id" id="modal-district" autocomplete="off">
+        <option value="0"><?= te("All") ?></option>
+        <?php foreach ($districts as $d): ?>
+          <option value="<?= (int)$d['id'] ?>"><?= e($isLo ? ($d['name_lo'] ?? '') : ($d['name_en'] ?? ($d['name_lo'] ?? ''))) ?></option>
         <?php endforeach; ?>
       </select></div>
       <div class="form-group"><label><?= te("Email") ?></label><input name="email" type="email" autocomplete="off"></div>
@@ -283,22 +282,17 @@ if ($linkingUser > 0) {
         <label><?= te("Cash collection agent") ?></label>
         <input type="hidden" name="is_agent" value="0">
         <input type="checkbox" name="is_agent" value="1" autocomplete="off">
-        <span class="sub"><?= te('Agent accounts sign in to the citizen app and collect land-tax cash for one village.') ?></span>
+        <span class="sub"><?= te('Agent accounts sign in to the citizen app and collect land-tax cash for any parcel in their district.') ?></span>
       </div>
-      <div class="form-group"><label><?= te("Agent village") ?></label><select name="agent_village_id" autocomplete="off">
-        <option value="0"><?= te("---") ?></option>
-        <?php foreach ($villages as $v): ?>
-          <option value="<?= (int)$v['id'] ?>"><?= e(($v['name_lo'] ?? '') . ' — ' . ($v['district_name'] ?? '')) ?></option>
-        <?php endforeach; ?>
+      <div class="form-group"><label><?= te("Agent village") ?></label><select name="agent_village_id" id="modal-agent-village" autocomplete="off">
+        <option value="0"><?= te("All") ?></option>
       </select></div>
       <div class="form-group"><label><?= te("Agent role") ?></label><select name="agent_role" autocomplete="off">
-        <option value=""><?= te("---") ?></option>
+        <option value=""><?= te("All") ?></option>
         <option value="village_head"><?= te('Village head') ?></option>
-        <option value="deputy"><?= te('Deputy') ?></option>
-        <option value="secretary"><?= te('Village secretary') ?></option>
-        <option value="other"><?= te('Other') ?></option>
+        <option value="agent"><?= te('Representative') ?></option>
       </select></div>
-      <div class="form-group"><label><?= te("Agent licence no.") ?></label><input name="agent_license_no" autocomplete="off"></div>
+      <div class="form-group"><label><?= te("Agent licence no.") ?> <span class="sub"><?= te('Optional') ?></span></label><input name="agent_license_no" autocomplete="off"></div>
       <div class="form-group"><label><?= te("Active") ?></label>
         <input type="checkbox" name="is_active" value="1" autocomplete="off"></div>
     </div>
@@ -319,23 +313,59 @@ if ($linkingUser > 0) {
       var hidden = group ? group.querySelector('input[name="is_agent"][type="hidden"]') : null;
       if(hidden) hidden.value = e.target.checked ? '1' : '0';
     });
-    // Province/district cascade in the modal form.
-    // Runs AFTER modal.php so window.openModal is already the real function.
+    // Province -> district cascade (main fields) and village cascade for the
+    // agent picker. Runs AFTER modal.php so window.openModal is the real fn.
     var origOpen = window.openModal;
+    var IS_LO = <?= i18n_current() === 'lo' ? 'true' : 'false' ?>;
     var _allDistricts = [];
     <?php foreach ($districts as $d): ?>
-    _allDistricts.push({"id": <?= (int)$d['id'] ?>, "name": "<?= str_replace(chr(39), chr(92).chr(39), $d['name']) ?>", "province_id": <?= (int)$d['province_id'] ?>});
+    _allDistricts.push({id: <?= (int)$d['id'] ?>, name_lo: <?= json_encode($d['name_lo'] ?? '', JSON_UNESCAPED_UNICODE) ?>, name_en: <?= json_encode($d['name_en'] ?? '', JSON_UNESCAPED_UNICODE) ?>, province_id: <?= (int)$d['province_id'] ?>});
     <?php endforeach; ?>
+    var _allVillages = [];
+    <?php foreach ($villages as $v): ?>
+    _allVillages.push({id: <?= (int)$v['id'] ?>, name_lo: <?= json_encode($v['name_lo'] ?? '', JSON_UNESCAPED_UNICODE) ?>, name_en: <?= json_encode($v['name_en'] ?? '', JSON_UNESCAPED_UNICODE) ?>, district_id: <?= (int)($v['district_id'] ?? 0) ?>, province_id: <?= (int)($v['province_id'] ?? 0) ?>});
+    <?php endforeach; ?>
+    function dispName(a){ return (IS_LO ? (a.name_lo || a.name_en) : (a.name_en || a.name_lo)); }
 
+    // Rebuild the district list, keeping the "All" placeholder (translated).
     function applyProvince(prov, dist){
       if(!dist) return;
-      var pid = prov ? prov.value : "0";
-      dist.innerHTML = "";
+      var pid = prov ? prov.value : "";
+      if(pid === "0") pid = "";   // "All" = no filter
+      var allLabel = dist.options.length ? dist.options[0].textContent : "All";
+      var all = document.createElement("option");
+      all.value = "0"; all.textContent = allLabel;
+      dist.innerHTML = ""; dist.appendChild(all);
       _allDistricts.forEach(function(d){
         if(pid && String(d.province_id) !== String(pid)) return;
         var o = document.createElement("option");
-        o.value = d.id; o.textContent = d.name; dist.appendChild(o);
+        o.value = d.id; o.textContent = dispName(d); dist.appendChild(o);
       });
+    }
+
+    // Rebuild the agent-village list scoped to the chosen district, or to the
+    // chosen province when no district is picked; keep "All" + the current pick.
+    function applyAgentVillage(prov, dist, agentVill){
+      if(!agentVill) return;
+      var pid = prov ? prov.value : "";
+      var did = dist ? dist.value : "";
+      if(pid === "0") pid = "";
+      if(did === "0") did = "";
+      var prev = agentVill.value;
+      var allLabel = agentVill.options.length ? agentVill.options[0].textContent : "All";
+      var all = document.createElement("option");
+      all.value = "0"; all.textContent = allLabel;
+      agentVill.innerHTML = ""; agentVill.appendChild(all);
+      _allVillages.forEach(function(v){
+        if(did && String(v.district_id) !== String(did)) return;
+        else if(!did && pid && String(v.province_id) !== String(pid)) return;
+        var o = document.createElement("option");
+        o.value = v.id; o.textContent = dispName(v); agentVill.appendChild(o);
+      });
+      if(prev && prev !== "0"){
+        if(agentVill.querySelector('option[value="'+prev+'"]')) agentVill.value = prev;
+        else { var keep = document.createElement("option"); keep.value = prev; keep.textContent = prev; agentVill.appendChild(keep); agentVill.value = prev; }
+      }
     }
 
     window.openModal = function(templateId, opts){
@@ -345,16 +375,21 @@ if ($linkingUser > 0) {
         if(_o) _o(form);
         var prov = document.getElementById("modal-province");
         var dist = document.getElementById("modal-district");
+        var agentVill = document.getElementById("modal-agent-village");
         applyProvince(prov, dist);
         if(prov && dist){
-          prov.addEventListener("change", function(){ applyProvince(prov, dist); });
+          prov.addEventListener("change", function(){ applyProvince(prov, dist); applyAgentVillage(prov, dist, agentVill); });
+          dist.addEventListener("change", function(){ applyAgentVillage(prov, dist, agentVill); });
         }
         if(opts.trigger){
           var pid = opts.trigger.dataset.provinceId;
           var did = opts.trigger.dataset.districtId;
+          var aid = opts.trigger.dataset.agentVillageId;
           if(prov && pid) prov.value = pid;
           applyProvince(prov, dist);
           if(dist && did) dist.value = did;
+          applyAgentVillage(prov, dist, agentVill);
+          if(agentVill && aid) agentVill.value = aid;
         }
       };
       return origOpen(templateId, opts);

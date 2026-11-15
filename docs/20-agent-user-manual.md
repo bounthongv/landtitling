@@ -12,9 +12,9 @@ appear on screen.
 ## 1. Before you start
 
 - The district admin creates your account once (back-office **Users** page):
-  role **officer**, tick **Cash collection agent** (ຜູ້ບໍລິການເກັບເງິນ),
-  choose your **village**, your formal role (village head / secretary / agent)
-  and optionally a licence number.
+  role **officer**, tick **Cash collection agent** (ຜູ້ບໍລິການເກັບເງິນສົດ),
+  choose your **home village**, your formal role (Village head ຄະນະບ້ານ /
+  Representative ຕົວແທນ) and optionally a licence number.
 - You get a **username + password**. Test account: `demo_agent` / `demo1234`
   (village ນ້ຳອ່າງ, district ທຸລະຄົມ, Vientiane).
 - The app must be online (MVP is online-only; no offline queue yet).
