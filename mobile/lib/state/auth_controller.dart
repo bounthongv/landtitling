@@ -44,8 +44,17 @@ class AuthController extends ChangeNotifier {
   String? get agentRole => session?.agentRole;
 
   /// Restore a session saved on a previous run.
+  ///
+  /// Guarded against *any* storage failure: on some devices the secure
+  /// storage keystore throws a platform exception after a reinstall, and an
+  /// unhandled error here would kill the app on launch (release mode).
   Future<void> restore() async {
-    final token = await _store.readToken();
+    String? token;
+    try {
+      token = await _store.readToken();
+    } catch (_) {
+      token = null;
+    }
     if (token == null || token.isEmpty) {
       status = AuthStatus.unauthenticated;
       notifyListeners();
@@ -73,6 +82,10 @@ class AuthController extends ChangeNotifier {
         'user': user ?? const <String, dynamic>{},
       }, token: token);
       status = AuthStatus.authenticated;
+    } catch (_) {
+      // Anything unexpected (corrupt cache, storage failure) — start signed
+      // out rather than crash on launch.
+      status = AuthStatus.unauthenticated;
     }
     notifyListeners();
   }
