@@ -26,6 +26,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _usernameController = TextEditingController();
   final _passwordController = TextEditingController();
   final _phoneFocus = FocusNode();
+  final _usernameFocus = FocusNode();
 
   bool _agentMode = false;
 
@@ -35,6 +36,7 @@ class _LoginScreenState extends State<LoginScreen> {
     _usernameController.dispose();
     _passwordController.dispose();
     _phoneFocus.dispose();
+    _usernameFocus.dispose();
     super.dispose();
   }
 
@@ -84,6 +86,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   onSelectionChanged: (s) {
                     auth.clearError();
                     setState(() => _agentMode = s.first);
+                    // Close the keyboard on tab switch: the citizen field's
+                    // numeric phone keyboard otherwise stays open and sticks,
+                    // blocking the alphanumeric agent username. The new
+                    // field's autofocus reopens it with the correct layout.
+                    FocusScope.of(context).unfocus();
                   },
                 ),
                 const SizedBox(height: 18),
@@ -105,9 +112,12 @@ class _LoginScreenState extends State<LoginScreen> {
                 if (_agentMode) ...[
                   TextField(
                     controller: _usernameController,
+                    focusNode: _usernameFocus,
+                    keyboardType: TextInputType.text,
                     autocorrect: false,
                     autofocus: true,
                     textInputAction: TextInputAction.next,
+                    onEditingComplete: () => FocusScope.of(context).nextFocus(),
                     decoration: InputDecoration(
                       labelText: Strings.t('username'),
                       prefixIcon: const Icon(Icons.person_outline),
@@ -117,6 +127,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   TextField(
                     controller: _passwordController,
                     obscureText: true,
+                    keyboardType: TextInputType.visiblePassword,
                     autocorrect: false,
                     textInputAction: TextInputAction.done,
                     onSubmitted: (_) => _submit(),

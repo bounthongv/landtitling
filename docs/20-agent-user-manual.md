@@ -24,13 +24,13 @@ appear on screen.
 ## 2. Sign in
 
 1. Open the app → sign-in screen.
-2. Switch to the **Agent sign-in** tab — `ເຂົ້າສູ່ລະບົບຜູ້ບໍລິການ`
-   (hint: *ສຳລັບຜູ້ບໍລິການ / ນາຍບ້ານ / ເລຂານຸການ*).
+2. Switch to the **Agent sign-in** tab — `ເຂົ້າສູ່ລະບົບຕົວແທນ`
+   (hint: *ສຳລັບຕົວແທນ / ຄະນະບ້ານ*).
 3. Enter **ຊື່ໃຊ້ງານ** (username) and **ລະຫັດຜ່ານ** (password) → sign in.
    - If the account is not flagged as agent you get
-     `ບັນຊີນີ້ບໍ່ແມ່ນຜູ້ບໍລິການເກັບເງິນ` — ask your district admin.
+     `ບັນຊີນີ້ບໍ່ແມ່ນຕົວແທນເກັບເງິນ` — ask your district admin.
 
-You land on the **collector dashboard** — `ໜ້າຜູ້ບໍລິການເກັບເງິນ`, with your
+You land on the **collector dashboard** — `ໜ້າຕົວແທນເກັບເງິນ`, with your
 home village name under the title.
 
 ## 3. Collect cash
@@ -93,7 +93,7 @@ You, the agent, **cannot** verify anything yourself — the app blocks it.
 ## 6. The citizen's view
 
 If the land owner has a citizen account, the payment appears on their parcel
-as **Cash (via agent)** — `ເງິນສົດ (ຜ່ານຜູ້ບໍລິການ)` — and they can pull the
+as **Cash (via agent)** — `ເງິນສົດ (ຜ່ານຕົວແທນ)` — and they can pull the
 same receipt. No action needed from them.
 
 ## 7. Rules & troubleshooting
@@ -104,7 +104,7 @@ same receipt. No action needed from them.
 | "Already collected" error | Another agent has an open collection for that parcel |
 | Amount smaller than expected | Officer waived/reduced the late surcharge — the app prices it in |
 | Batch `ຖືກປະຕິເສດ` | Cash disputed — the payments are back in your pending tab; re-hand them over with the officer's notes in mind |
-| App shows `ບັນຊີນີ້ບໍ່ແມ່ນຜູ້ບໍລິການເກັບເງິນ` | Account not flagged as agent — district admin must tick the agent checkbox |
+| App shows `ບັນຊີນີ້ບໍ່ແມ່ນຕົວແທນເກັບເງິນ` | Account not flagged as agent — district admin must tick the agent checkbox |
 
 Security notes (for the officer): every collection is audit-logged
 (agent, payer, reference, timestamps); one open collection per parcel is
