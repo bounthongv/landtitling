@@ -218,6 +218,7 @@ class AgentCollection {
     this.mapRefNo,
     this.districtName,
     this.villageName,
+    this.handoverStatus,
   });
 
   factory AgentCollection.fromJson(Map<String, dynamic> json) =>
@@ -236,6 +237,7 @@ class AgentCollection {
         mapRefNo: toStrOrNull(json['map_ref_no']),
         districtName: toStrOrNull(json['district_name']),
         villageName: toStrOrNull(json['village_name']),
+        handoverStatus: toStrOrNull(json['handover_status']),
       );
 
   final int id;
@@ -252,6 +254,7 @@ class AgentCollection {
   final String? mapRefNo;
   final String? districtName;
   final String? villageName;
+  final String? handoverStatus;
 }
 
 /// Full receipt detail for a cash collection.

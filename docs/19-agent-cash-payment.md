@@ -70,7 +70,8 @@ Enable **community agents** (village heads, secretaries, trusted locals) to coll
 4. Submit → generates **dual receipt**:
    - **Citizen copy** (printed/shared): parcel, amount, date, agent name/role, "Cash paid to village agent"
    - **Agent copy** (stored in app): same + internal reference, batch ID
-5. Payment status = `SUBMITTED` (same as bank receipt upload), `payment_method = 'cash_agent'`
+5. Payment status = `SUBMITTED` (cash received and awaiting district handover/verification), `payment_method = 'cash_agent'`.
+6. The receipt opens immediately after the success dialog. It is also retained in the agent app's **Collection history** tab, where the agent can tap an earlier collection to preview its receipt again—even after handover or rejection. The history endpoint returns up to the latest 500 collections for the signed-in agent.
 
 ### C. Agent Batch Handover (periodic)
 1. Agent → **Handover** screen: lists all un-handed-over cash payments
@@ -238,8 +239,9 @@ Follows existing patterns in `docs/9-citizen-app-api-contract.md`:
 
 | Method | Endpoint | Purpose |
 |--------|----------|---------|
-| GET  | `api/v1/agent/obligations.php?fee_year=&status=&page=&limit=` | Payable obligations in the agent's village |
-| GET  | `api/v1/agent/collections.php` | Collected cash not yet handed over |
+| GET  | `api/v1/agent/obligations.php?fee_year=&status=&page=&limit=` | Payable obligations in the agent's district; open cash collections are excluded |
+| GET  | `api/v1/agent/collections.php` | Cash collected but not yet handed over (handover selection list) |
+| GET  | `api/v1/agent/collections.php?view=history` | Latest 500 collections by this agent, including handed-over and rejected records |
 | POST | `api/v1/agent/collect.php` | Record a cash collection |
 | GET  | `api/v1/agent/receipt.php?payment_id=N[&format=html]` | Receipt (JSON for the app, HTML for printing) |
 | GET  | `api/v1/agent/handovers.php?status=&page=&limit=` | Handover batch history |
@@ -260,7 +262,7 @@ psql -U postgres -d landfee -f sql/migrations/020_agent_cash_payment.sql
 
 Implemented:
 - **DB:** `020_agent_cash_payment.sql` — `payments.payment_method` (NOT NULL DEFAULT `'bank_transfer'`), agent/payer columns, `agent_handovers`, `payment_receipts`, `users.is_agent` + agent scope fields, indexes, partial unique open-collection index, views, grants.
-- **Citizen app (Flutter):** login tab for agents (`auth.php?action=login`), `AgentDashboardScreen`, `AgentCollectScreen`, `AgentReceiptScreen` (rendered natively, no WebView), `AgentHandoversScreen` (select pending collections → batch), `AgentController`.
+- **Citizen app (Flutter):** login tab for agents (`auth.php?action=login`), `AgentDashboardScreen`, `AgentCollectScreen`, `AgentReceiptScreen` (rendered natively, no WebView), `AgentHandoversScreen` with three tabs—pending collections, collection history, and handovers—and `AgentController`. The success flow previews the receipt immediately; Collection history can reopen receipts for existing agent collections.
 - **Officer back-office:** `agent_handovers.php` (verify/reject), agent fields on `users.php` (create/edit: assigned village, role, licence), `payments.php` ledger filter `cash_agent`, `payment_method_label('cash_agent')`.
 - **API:** agent endpoints above; `auth.php` returns `is_agent`/`agent_village_id`/`agent_role` and `action=me`; `users.php` list/create/update agent fields (column-probed so it works pre-migration); `payments.php` supports `method=cash_agent`.
 
@@ -276,7 +278,9 @@ Not done yet (phase 2): cash photo/ID photo upload, commission tracking, thermal
 - [ ] Agent dashboard shows their district's unpaid obligations (all villages)
 - [ ] Collect cash form pre-fills correctly, allows payer override
 - [ ] Submission creates payment with `payment_method=cash_agent`, status=SUBMITTED
-- [ ] Receipt generated, contains all required fields, shareable
+- [ ] Receipt opens after collection and contains the required fields
+- [ ] Collection history lists the agent's past collections; tapping an entry reopens its receipt, including after handover or rejection
+- [ ] Another agent cannot collect an obligation while an open cash collection exists; it becomes available again after the open collection is closed/rejected
 - [ ] Agent creates handover batch → appears in officer verify list
 - [ ] Officer verifies batch → payments become PAID, obligation settled
 - [ ] Officer rejects single payment → returns to agent pending

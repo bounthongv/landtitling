@@ -8,6 +8,7 @@ import '../../models/agent.dart';
 import '../../state/agent_controller.dart';
 import '../widgets/common.dart';
 import '../widgets/gov_header.dart';
+import 'agent_receipt_screen.dart';
 
 /// Pending cash collections (build a handover) + handover history.
 class AgentHandoversScreen extends StatefulWidget {
@@ -26,6 +27,7 @@ class _AgentHandoversScreenState extends State<AgentHandoversScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final ctrl = context.read<AgentController>();
       ctrl.loadPendingCollections();
+      ctrl.loadCollectionHistory();
       ctrl.loadHandovers();
     });
   }
@@ -152,7 +154,7 @@ class _AgentHandoversScreenState extends State<AgentHandoversScreen> {
     final ctrl = context.watch<AgentController>();
 
     return DefaultTabController(
-      length: 2,
+      length: 3,
       child: Scaffold(
         backgroundColor: GovColors.bg,
         body: Column(
@@ -169,13 +171,18 @@ class _AgentHandoversScreenState extends State<AgentHandoversScreen> {
                 indicatorColor: GovColors.gold,
                 tabs: [
                   Tab(text: Strings.t('pendingCollections')),
+                  Tab(text: Strings.t('collectionHistory')),
                   Tab(text: Strings.t('handovers')),
                 ],
               ),
             ),
             Expanded(
               child: TabBarView(
-                children: [_buildPending(ctrl), _buildHistory(ctrl)],
+                children: [
+                  _buildPending(ctrl),
+                  _buildCollectionHistory(ctrl),
+                  _buildHistory(ctrl),
+                ],
               ),
             ),
           ],
@@ -279,15 +286,16 @@ class _AgentHandoversScreenState extends State<AgentHandoversScreen> {
                             color: GovColors.muted,
                           ),
                         ),
+                        const SizedBox(height: 3),
+                        Text(
+                          formatKip(c.amount),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w800,
+                            color: GovColors.gov,
+                          ),
+                        ),
                       ],
-                    ),
-                    secondary: Text(
-                      formatKip(c.amount),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w800,
-                        color: GovColors.gov,
-                      ),
                     ),
                   ),
                 );
@@ -298,35 +306,30 @@ class _AgentHandoversScreenState extends State<AgentHandoversScreen> {
         SafeArea(
           top: false,
           child: Container(
+            width: double.infinity,
             padding: const EdgeInsets.fromLTRB(14, 8, 14, 10),
             decoration: const BoxDecoration(
               color: GovColors.card,
               border: Border(top: BorderSide(color: GovColors.line)),
             ),
-            child: Row(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        '${_selected.length}/${list.length} ${Strings.t('selected')}',
-                        style: const TextStyle(
-                          fontSize: 11,
-                          color: GovColors.muted,
-                        ),
-                      ),
-                      Text(
-                        formatKip(_selectedTotal),
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w800,
-                          color: GovColors.gov,
-                        ),
-                      ),
-                    ],
+                Text(
+                  '${_selected.length}/${list.length} ${Strings.t('selected')}',
+                  style: const TextStyle(fontSize: 11, color: GovColors.muted),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  formatKip(_selectedTotal),
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: GovColors.gov,
                   ),
                 ),
+                const SizedBox(height: 6),
                 FilledButton.icon(
                   onPressed: _selected.isEmpty || ctrl.busy
                       ? null
@@ -341,6 +344,86 @@ class _AgentHandoversScreenState extends State<AgentHandoversScreen> {
       ],
     );
   }
+
+  Widget _buildCollectionHistory(AgentController ctrl) {
+    final list = ctrl.collectionHistory;
+    if (ctrl.busy && list.isEmpty) return const LoadingView();
+    if (list.isEmpty) {
+      return RefreshIndicator(
+        onRefresh: ctrl.loadCollectionHistory,
+        child: ListView(
+          children: [
+            SizedBox(height: MediaQuery.of(context).size.height * 0.15),
+            EmptyState(
+              icon: Icons.receipt_long_outlined,
+              title: Strings.t('noCollectionHistory'),
+              hint: Strings.t('collectionHistoryHint'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return RefreshIndicator(
+      onRefresh: ctrl.loadCollectionHistory,
+      child: ListView.builder(
+        padding: const EdgeInsets.fromLTRB(12, 10, 12, 20),
+        itemCount: list.length,
+        itemBuilder: (context, i) {
+          final collection = list[i];
+          final parcelLabel =
+              collection.subParcelNo == null || collection.subParcelNo!.isEmpty
+              ? collection.parcelNo
+              : '${collection.parcelNo} / ${collection.subParcelNo}';
+          return Card(
+            margin: const EdgeInsets.only(bottom: 8),
+            child: ListTile(
+              leading: const Icon(
+                Icons.receipt_long_outlined,
+                color: GovColors.gov,
+              ),
+              title: Text(
+                collection.referenceNo,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w700,
+                  fontFamily: 'monospace',
+                ),
+              ),
+              subtitle: Text(
+                '$parcelLabel · ${collection.payerName}\n'
+                '${formatDateTime(collection.collectedAt)} · '
+                '${_paymentStatus(collection.status)}',
+              ),
+              isThreeLine: true,
+              trailing: Text(
+                formatKip(collection.amount),
+                style: const TextStyle(
+                  fontSize: 12,
+                  fontWeight: FontWeight.w800,
+                  color: GovColors.gov,
+                ),
+              ),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => AgentReceiptScreen(paymentId: collection.id),
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
+  String _paymentStatus(String status) => switch (status) {
+    'ISSUED' => Strings.t('statusIssued'),
+    'SUBMITTED' => Strings.t('statusSubmitted'),
+    'PAID' => Strings.t('statusPaid'),
+    'REJECTED' => Strings.t('statusRejected'),
+    'REFUNDED' => Strings.t('statusRefunded'),
+    _ => status,
+  };
 
   Widget _buildHistory(AgentController ctrl) {
     final list = ctrl.handovers;

@@ -69,11 +69,18 @@ class _AgentCollectScreenState extends State<AgentCollectScreen> {
       return;
     }
 
-    await showDialog<void>(
+    final viewReceipt = await showDialog<bool>(
       context: context,
       barrierDismissible: false,
       builder: (_) => _SuccessDialog(result: result),
     );
+    if (viewReceipt == true && mounted) {
+      await Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => AgentReceiptScreen(paymentId: result.paymentId),
+        ),
+      );
+    }
     if (mounted) {
       Navigator.of(context).pop(true);
     }
@@ -300,19 +307,11 @@ class _SuccessDialog extends StatelessWidget {
       ),
       actions: [
         TextButton(
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () => Navigator.of(context).pop(false),
           child: Text(Strings.t('cancel')),
         ),
         FilledButton(
-          onPressed: () {
-            Navigator.of(context).pop();
-            Navigator.push(
-              context,
-              MaterialPageRoute(
-                builder: (_) => AgentReceiptScreen(paymentId: result.paymentId),
-              ),
-            );
-          },
+          onPressed: () => Navigator.of(context).pop(true),
           child: Text(Strings.t('viewReceipt')),
         ),
       ],

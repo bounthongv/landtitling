@@ -21,6 +21,7 @@ class AgentController extends ChangeNotifier {
 
   List<AgentCollection> pendingCollections = [];
   double pendingAmountTotal = 0;
+  List<AgentCollection> collectionHistory = [];
 
   List<AgentHandover> handovers = [];
 
@@ -135,6 +136,22 @@ class AgentController extends ChangeNotifier {
       error = e.message;
       pendingCollections = [];
       pendingAmountTotal = 0;
+    } finally {
+      busy = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadCollectionHistory() async {
+    busy = true;
+    error = null;
+    notifyListeners();
+    try {
+      final resp = await _api.getCollectionHistory();
+      collectionHistory = resp.collections;
+    } on ApiException catch (e) {
+      error = e.message;
+      collectionHistory = [];
     } finally {
       busy = false;
       notifyListeners();

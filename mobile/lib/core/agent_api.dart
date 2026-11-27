@@ -34,6 +34,14 @@ extension AgentApi on ApiClient {
     return AgentCollectionsResponse.fromJson(data);
   }
 
+  Future<AgentCollectionsResponse> getCollectionHistory() async {
+    final data = await getData(
+      'agent/collections.php',
+      query: {'view': 'history'},
+    );
+    return AgentCollectionsResponse.fromJson(data);
+  }
+
   Future<AgentCollectResult> collectCash({
     required int obligationId,
     required String payerName,

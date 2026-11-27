@@ -53,9 +53,10 @@ home village name under the title.
    (`LFE-{year}-{seq6}`) and the reminder:
    `ເງິນຈະຖືກສົ່ງໃຫ້ເມືອງເມື່ອທ່ານສ້າງຊຸດສົ່ງເງິນ`
    ("the money goes to the district when you create a handover").
-   - **View receipt** — `ເບິ່ງໃບຮັບເງິນ`: the citizen's receipt (parcel,
+   - **View receipt** — `ເບິ່ງໃບຮັບເງິນ`: opens the citizen receipt (parcel,
      payer, amount, your name + role, "Received by …"). Copy the reference so
-     the citizen can quote it.
+     the citizen can quote it. The receipt can also be reopened later from
+     **Collection history**; see section 4.
 
 The payment is now **SUBMITTED** — cash received, not yet settled. The parcel
 disappears from your list; no one (you or another agent) can collect the same
@@ -74,9 +75,8 @@ When you visit the office (usually weekly):
 3. Tap **Create handover** — `ສ້າງຊຸດສົ່ງເງິນ` → confirm the count + total.
    You get a **batch reference** `AH-{year}-{seq6}` — the officer reads this
    off your phone at the counter.
-4. Tab **Handovers** — `ການສົ່ງເງິນໃຫ້ເມືອງ`: your batch history with status
-   chips: `ລໍຖ້າກວດສອບ` (awaiting review) → `ກວດສອບແລ້ວ` (verified) or
-   `ຖືກປະຕິເສດ` (rejected). Tap a batch to see its payments.
+4. Tab **Collection history** — `ປະຫວັດການເກັບເງິນ`: all of your recent cash collections, including handed-over and rejected collections. Tap any row to preview that collection's receipt again. The list includes up to the latest 500 collections for your account; pull down to refresh.
+5. Tab **Handovers** — `ການສົ່ງເງິນໃຫ້ເມືອງ`: your batch history with status chips: `ລໍຖ້າກວດສອບ` (awaiting review) → `ກວດສອບແລ້ວ` (verified) or `ຖືກປະຕິເສດ` (rejected). Tap a batch to see its payments.
 
 ## 5. What the district officer does (back-office)
 

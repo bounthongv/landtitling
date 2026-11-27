@@ -45,6 +45,16 @@ if ($method === 'GET') {
     $where  = ['o.fee_year = :fy', 'p.district_id = :did'];
     $params = [':fy' => $feeYear, ':did' => $agentDistrictId];
 
+    // Do not offer an obligation while an agent cash collection is open.
+    // The cash is already recorded as collected; it must be handed over or
+    // explicitly rejected before another collection can be started.
+    $where[] = "NOT EXISTS (
+        SELECT 1 FROM payments open_cash
+         WHERE open_cash.obligation_id = o.id
+           AND open_cash.payment_method = 'cash_agent'
+           AND open_cash.status IN ('ISSUED','SUBMITTED')
+    )";
+
     // An explicit status wins; otherwise default to what can still be collected.
     $payable = ['UNPAID', 'PARTIAL', 'PAID', 'OVERPAID', 'WAIVED', 'REFUNDED', 'DISPUTED'];
     if ($status !== '' && in_array($status, $payable, true)) {

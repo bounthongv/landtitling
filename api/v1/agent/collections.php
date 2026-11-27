@@ -20,6 +20,25 @@ if ($method !== 'GET') {
     json_error('Method not allowed', 405, 'method_not_allowed');
 }
 
+if (($_GET['view'] ?? '') === 'history') {
+    $st = $pdo->prepare("SELECT p.id, p.reference_no, p.amount, p.status, p.collected_at,
+            p.handed_over_at, p.payer_name, p.payer_phone, p.fee_year,
+            par.id AS parcel_id, par.parcel_no, par.sub_parcel_no, par.map_ref_no,
+            d.name_lo AS district_name, v.name_lo AS village_name,
+            ah.batch_reference, ah.status AS handover_status
+        FROM payments p
+        JOIN parcels par ON par.id = p.parcel_id
+        JOIN districts d ON d.id = par.district_id
+        JOIN villages v ON v.id = par.village_id
+        LEFT JOIN agent_handovers ah ON ah.id = p.handover_id
+        WHERE p.agent_id = :aid AND p.payment_method = 'cash_agent'
+        ORDER BY p.collected_at DESC NULLS LAST, p.id DESC
+        LIMIT 500");
+    $st->execute([':aid' => $meId]);
+    $rows = $st->fetchAll();
+    json_ok(['collections' => $rows, 'count' => count($rows)]);
+}
+
 $st = $pdo->prepare("SELECT p.id, p.reference_no, p.amount, p.status, p.collected_at,
         p.payer_name, p.payer_phone, p.fee_year,
         par.id AS parcel_id, par.parcel_no, par.sub_parcel_no, par.map_ref_no,
