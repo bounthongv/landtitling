@@ -429,6 +429,23 @@ for para in doc.paragraphs[:12]:
         elif para.text.startswith('http'):
             run.font.size = Pt(10.5)
 
+# --- document properties ---------------------------------------------------
+# python-docx's template leaves created/modified at 2013-12-23, which is what
+# Windows Explorer shows as the file date; stamp real values on every build.
+from datetime import datetime, timezone
+cp = doc.core_properties
+_now = datetime.now(timezone.utc).replace(microsecond=0)
+cp.title = 'ຄູ່ມືຜູ້ໃຊ້ — ລະບົບເກັບເງິນພາສີທີ່ດິນ (ສະບັບ 1.1)'
+cp.subject = 'ລະບົບເກັບເງິນພາສີທີ່ດິນ ແຂວງສະຫວັນນະເຂດ'
+cp.author = 'ຫ້ອງການທີ່ດິນ ແລະ ສິ່ງແວດລ້ອມ ແຂວງສະຫວັນນະເຂດ'
+cp.last_modified_by = cp.author
+cp.created = _now
+cp.modified = _now
+cp.revision = 2
+cp.category = 'User manual'
+cp.language = 'lo-LA'
+cp.comments = ''
+
 # table polish: bold header, 9.5pt cells
 for t in doc.tables:
     if t.style is None or t.style.name != 'Table Grid':
