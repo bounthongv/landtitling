@@ -142,7 +142,7 @@
   "From {date}": "ແຕ່ວັນທີ {date}",
   "Full name": "ຊື່ເຕັມ",
   "Gemini 2.5 Flash (AI, higher accuracy, requires API key)": "Gemini 2.5 Flash (AI, ຄວາມແມ່ນຍຳສູງກວ່າ, ຕ້ອງມີ API key)",
-  "Generate": "ສ້າງ",
+  "Generate": "ຄິດໄລ່",
   "Generate obligations": "ຄິດໄລ່ພາສີ",
   "Generated {date}": "ສ້າງເມື່ອ {date}",
   "Generated obligations for {year} — {n} parcel(s).": "ຄິດໄລ່ພາສີສຳລັບປີ {year} — {n} ຕອນດິນ.",
