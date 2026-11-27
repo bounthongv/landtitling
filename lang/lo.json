@@ -782,5 +782,6 @@
   "Agent": "ຜູ້ບໍລິການ",
   "Agent accounts sign in to the citizen app and collect land-tax cash for any parcel in their district.": "ບັນຊີຜູ້ບໍລິການເຂົ້າໃຊ້ແອັບພະນະກຸ່ມ ແລະ ເກັບເງິນພາສີທີ່ດິນສົດໄດ້ທຸກຕອນດິນໃນເມືອງຂອງຕົນ.",
   "Optional": "ຕາມຕ້ອງການ",
-  "More": "ອື່ນໆ"
+  "More": "ອື່ນໆ",
+  "Agent Handovers": "ສົ່ງເງິນຕົວແທນ"
 }
