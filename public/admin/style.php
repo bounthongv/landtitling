@@ -262,6 +262,9 @@
   /* Logout link — red tint to distinguish from nav items */
   .side-nav li.logout-li a { color: #ef9a9a; }
   .side-nav li.logout-li a:hover { color: #ffcdd2; background: rgba(198,40,40,0.15); }
+  /* The manager "More" toggle exists only in the phone layout (see the
+     max-width:720px block); a desktop always shows the full read-only menu. */
+  .side-nav li.nav-more-toggle { display: none; }
   .modal h2 { margin-top: 0; font-size: 20px; font-weight: 700; }
   .modal-actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 20px; }
 
@@ -485,6 +488,19 @@
     .side-nav .sub-nav li { margin: 0; }
     .side-nav .sub-nav a { padding: 8px; font-size: 12px; }
     .side-nav .sub-nav a:hover { transform: none; }
+    /* Managers on a phone: Overview + Reports stay on the bar and the rest of
+       the read-only menu folds behind "More" — nothing is removed, so a manager
+       can still look up a parcel or an obligation when they need to. */
+    .side-nav.side-nav-manager li.nav-more { display: none; }
+    .side-nav.side-nav-manager.more-open li.nav-more { display: block; }
+    .side-nav.side-nav-manager > li { order: 4; }
+    .side-nav.side-nav-manager > li.nav-keep { order: 1; }
+    .side-nav.side-nav-manager > li.nav-keep.nav-reports { order: 2; }
+    .side-nav.side-nav-manager > li.nav-more-toggle { order: 3; display: block; }
+    .side-nav.side-nav-manager > li.logout-li { order: 5; }
+    .side-nav.side-nav-manager.more-open { flex-wrap: wrap; overflow-x: visible; row-gap: 4px; }
+    .side-nav li.nav-more-toggle .nav-icon { transition: transform 0.15s; }
+    .side-nav li.nav-more-toggle a.is-open .nav-icon { transform: rotate(180deg); }
 
     .main { padding: 16px 12px 40px; }
     h1 { font-size: 18px; }
@@ -588,6 +604,22 @@ if ('serviceWorker' in navigator) {
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run);
   else run();
+})();
+
+// Manager phone menu: "More" unfolds the screens an officer would use, so the
+// bar starts with Overview + Reports. Desktop never renders the toggle (CSS).
+(function () {
+  document.addEventListener('click', function (e) {
+    var t = e.target;
+    var a = (t && t.closest) ? t.closest('.nav-more-toggle > a') : null;
+    if (!a) return;
+    e.preventDefault();
+    var nav = a.closest('.side-nav');
+    if (!nav) return;
+    var open = nav.classList.toggle('more-open');
+    a.classList.toggle('is-open', open);
+    a.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
 })();
 
 // Localize every file picker: the native caption follows the OS/browser

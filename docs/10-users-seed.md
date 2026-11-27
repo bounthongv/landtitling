@@ -58,7 +58,7 @@ not seeded.
 
 ## Manager landing page
 
-Manager accounts sign in to the read-only **Overview** (`/admin/monitor.php`) — collection progress, receipt status, land area and arrears, scoped to the manager's district (the whole province for province managers, or every province for a national/ministry manager). Below Overview they get the **full officer menu** (Dashboard, Basic Data, Parcel Entry, Parcels, Obligations, Payment Verify, Bank Import, Reports, Users) so they can inspect any screen, but every screen is read-only: write controls are hidden, the page handlers refuse manager POSTs, and `api/v1` refuses every manager write. Data entry stays with district admin/officer accounts.
+Manager accounts sign in to the read-only **Overview** (`/admin/monitor.php`) — collection progress, receipt status, land area and arrears, scoped to the manager's district (the whole province for province managers, or every province for a national/ministry manager). Below Overview they get the **full officer menu** (Dashboard, Basic Data, Parcel Entry, Parcels, Obligations, Payment Verify, Agent Handovers, Bank Import, Reports, Users) so they can inspect any screen, but every screen is read-only: write controls are hidden, the page handlers refuse manager POSTs, and `api/v1` refuses every manager write. On a phone the bar is curated rather than shortened — it starts with Overview, Reports and **More**, and the other screens unfold on tap, so nothing is lost and nothing clutters the first screen. Data entry stays with district admin/officer accounts.
 
 ## Permission summary
 

@@ -74,28 +74,43 @@ function admin_nav($role) {
         'agent_handovers.php' => '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="6" width="20" height="14" rx="2"/><path d="M2 10h20"/><circle cx="17" cy="15" r="2"/></svg>',
         'basic_data.php' => '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 010 2.83 2 2 0 01-2.83 0l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83 0 2 2 0 010-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 010-2.83 2 2 0 012.83 0l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 0 2 2 0 010 2.83l-.06.06A1.65 1.65 0 0019.4 9a1.65 1.65 0 001.51 1H21a2 2 0 010 4h-.09a1.65 1.65 0 00-1.51 1z"/></svg>',
         'users.php'        => '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>',
+        'more'             => '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>',
     ];
 
     $links = [];
+    $isManagerNav = ($role === 'manager');
+    // Manager phone layout (<=720px): Overview and Reports stay on the bar and
+    // every other screen folds behind a "More" toggle. This is done with CSS
+    // classes + `order`, so the desktop menu is unchanged; the API refuses
+    // manager writes regardless, so this is only visibility.
+    $moreCls = $isManagerNav ? ['nav-more'] : [];
+    $liAttr = static function (bool $active, array $extra = []): string {
+        $c = array_merge($active ? ['active'] : [], $extra);
+        return $c ? ' class="' . implode(' ', $c) . '"' : '';
+    };
+    $aAttr = static function (bool $active): string {
+        return $active ? ' class="active"' : '';
+    };
+
     // Managers are read-only but see every screen an officer sees: they start
     // at the monitoring Overview and then follow the normal officer menu. All
     // writes are refused by the API, so this only changes visibility.
-    if ($role === 'manager') {
-        $act = ($page === 'monitor.php') ? ' class="active"' : '';
-        $links[] = '<li' . $act . '><a' . $act . ' href="' . $base . '/monitor.php">' . ($icons['monitor.php'] ?? '') . '<span>' . te('Overview') . '</span></a></li>';
+    if ($isManagerNav) {
+        $on = ($page === 'monitor.php');
+        $links[] = '<li' . $liAttr($on, ['nav-keep']) . '><a' . $aAttr($on) . ' href="' . $base . '/monitor.php">' . ($icons['monitor.php'] ?? '') . '<span>' . te('Overview') . '</span></a></li>';
     }
 
     // Dashboard is visible to all staff roles (read-only stats).
-    $act = ($page === 'index.php') ? ' class="active"' : '';
-    $links[] = '<li' . $act . '><a' . $act . ' href="' . $base . '/index.php">' . ($icons['index.php'] ?? '') . '<span>' . te('Dashboard') . '</span></a></li>';
+    $on = ($page === 'index.php');
+    $links[] = '<li' . $liAttr($on, $moreCls) . '><a' . $aAttr($on) . ' href="' . $base . '/index.php">' . ($icons['index.php'] ?? '') . '<span>' . te('Dashboard') . '</span></a></li>';
 
     // Basic Data is read-only for managers; admins edit it.
     if (in_array($role, ['admin', 'manager'], true)) {
         $onBasicData = ($page === 'basic_data.php');
 
         // Basic Data with submenu
-        $liCls = $onBasicData ? ' class="has-sub active"' : ' class="has-sub"';
-        $aCls  = $onBasicData ? ' class="active"' : '';
+        $liCls = $liAttr($onBasicData, array_merge(['has-sub'], $moreCls));
+        $aCls  = $aAttr($onBasicData);
         $links[] = '<li' . $liCls . '><a' . $aCls . ' href="' . $base . '/basic_data.php' . ($onBasicData ? '?tab=' . urlencode($tab ?: 'province') : '') . '">' . ($icons['basic_data.php'] ?? '') . '<span>' . te('Basic Data') . '</span></a>';
         if ($onBasicData) {
             $links[] = '<ul class="sub-nav">';
@@ -117,21 +132,35 @@ function admin_nav($role) {
         'bank_imports.php' => 'Bank Import',
     ];
     foreach ($navItems as $file => $label) {
-        $act = ($page === $file) ? ' class="active"' : '';
-        $liAct = ($page === $file) ? ' class="active"' : '';
-        $links[] = '<li' . $liAct . '><a' . $act . ' href="' . $base . '/' . $file . '">' . ($icons[$file] ?? '') . '<span>' . te($label) . '</span></a></li>';
+        $on = ($page === $file);
+        $links[] = '<li' . $liAttr($on, $moreCls) . '><a' . $aAttr($on) . ' href="' . $base . '/' . $file . '">' . ($icons[$file] ?? '') . '<span>' . te($label) . '</span></a></li>';
     }
 
-    // Reports — read-only, visible to all staff roles.
-    $act = ($page === 'reports.php') ? ' class="active"' : '';
-    $links[] = '<li' . $act . '><a' . $act . ' href="' . $base . '/reports.php">' . ($icons['reports.php'] ?? '') . '<span>' . te('Reports') . '</span></a></li>';
+    // Reports — read-only, visible to all staff roles; with Overview it stays
+    // on the manager's phone bar.
+    $on = ($page === 'reports.php');
+    $links[] = '<li' . $liAttr($on, ['nav-keep', 'nav-reports']) . '><a' . $aAttr($on) . ' href="' . $base . '/reports.php">' . ($icons['reports.php'] ?? '') . '<span>' . te('Reports') . '</span></a></li>';
+
+    // Manager phone only (hidden on desktop by CSS): show the rest of the menu.
+    // If the page being viewed is itself behind "More", start unfolded so the
+    // manager can see where they are instead of a bar with nothing highlighted.
+    $moreOpen = $isManagerNav && in_array($page, [
+        'index.php', 'basic_data.php', 'parcel_entry.php', 'parcels.php',
+        'obligations.php', 'payments.php', 'agent_handovers.php',
+        'bank_imports.php', 'users.php',
+    ], true);
+    if ($isManagerNav) {
+        $links[] = '<li class="nav-more-toggle"><a href="#" role="button" aria-expanded="' . ($moreOpen ? 'true' : 'false') . '"'
+            . ($moreOpen ? ' class="is-open"' : '') . ' title="' . te('More') . '">'
+            . ($icons['more'] ?? '') . '<span>' . te('More') . '</span></a></li>';
+    }
 
     // Users — visible to all staff (view list); create/edit is admin-only (enforced in the API).
-    $act = ($page === 'users.php') ? ' class="active"' : '';
-    $links[] = '<li' . $act . '><a' . $act . ' href="' . $base . '/users.php">' . ($icons['users.php'] ?? '') . '<span>' . te('Users') . '</span></a></li>';
+    $on = ($page === 'users.php');
+    $links[] = '<li' . $liAttr($on, $moreCls) . '><a' . $aAttr($on) . ' href="' . $base . '/users.php">' . ($icons['users.php'] ?? '') . '<span>' . te('Users') . '</span></a></li>';
     // Logout link at the bottom
     $links[] = '<li class="logout-li"><a href="' . $base . '/logout.php"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 01-2-2V5a2 2 0 012-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg><span>' . te('Logout') . '</span></a></li>';
-    return '<ul class="side-nav">' . implode('', $links) . '</ul>';
+    return '<ul class="side-nav' . ($isManagerNav ? ' side-nav-manager' . ($moreOpen ? ' more-open' : '') : '') . '">' . implode('', $links) . '</ul>';
 }
 
 /** Active province name (basic data), falling back to the seeded default. */
