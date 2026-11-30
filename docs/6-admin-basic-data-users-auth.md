@@ -39,6 +39,16 @@ POST returns 403, and the API write endpoints stay admin-only. Officers cannot o
 | **Zone rates (fee)** | The **rate per m²** per district × road category — **this is the fee tariff** |
 | **Fee years** | The annual billing year + due date (drives obligation generation) |
 
+**Back years.** The table ships 2016–2026 (`2016`–`2025` as `closed`, added by
+`sql/migrations/021_back_fee_years.sql`). Both year dropdowns on
+`/admin/obligations.php` — the Tax year filter and the Generate obligations box —
+list this table, so a year must exist here before it can be filtered or assessed.
+A `closed` year is never picked up by the nightly generation job; assess it
+explicitly with **Generate obligations** (the page warns which years the cron
+covers). The due date is what the 10% late-payment surcharge is computed from, so
+set each year's real due date before issuing arrears bills. Adding further years
+(e.g. 2010–2015) is just a new row here — no code change.
+
 > **Important:** the zone rates currently in the DB are **placeholders** (80–180k band). The
 > province owns the real numbers and revises them through this Basic Data screen. Nothing in the
 > seed is an approved tariff.
