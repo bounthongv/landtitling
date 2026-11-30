@@ -805,5 +805,9 @@
   "Cancel slip": "ຍົກເລີກໃບຊໍາລະ",
   "This parcel still owes earlier years:": "ຕອນດິນນີ້ຍັງຄ້າງປີກ່ອນ:",
   "for {year} only": "ສະເພາະປີ {year}",
-  "all years": "ທຸກປີ"
+  "all years": "ທຸກປີ",
+  "this year": "ປີນີ້",
+  "past year": "ປີຜ່ານມາ",
+  "billed automatically": "ລະບົບຄິດໄລ່ໃຫ້ອັດຕະໂນມາດ",
+  "generate manually": "ຕ້ອງກົດຄິດໄລ່ເອງ"
 }

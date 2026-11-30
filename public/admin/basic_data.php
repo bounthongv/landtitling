@@ -864,7 +864,7 @@ $refGroups = [
           <div class="form-group"><label><?= te('Year') ?></label><input name="year" type="number" min="2000" max="2100" required></div>
           <div class="form-group"><label><?= te('Due date') ?></label><input name="due_date" type="date"></div>
           <div class="form-group"><label><?= te('Status') ?></label>
-            <select name="status"><option value="draft"><?= te('draft') ?></option><option value="open"><?= te('open') ?></option><option value="closed"><?= te('closed') ?></option></select>
+            <select name="status"><option value="draft"><?= te('draft') ?></option><option value="open"><?= te('open') ?> — <?= te('billed automatically') ?></option><option value="closed"><?= te('closed') ?> — <?= te('generate manually') ?></option></select>
           </div>
         </form>
       </template>

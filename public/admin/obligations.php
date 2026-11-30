@@ -168,7 +168,7 @@ foreach ($years as $y) {
         <div class="form-group"><label><?= te('Tax year') ?></label>
           <select name="fee_year"><option value=""><?= te('-- all --') ?></option>
             <?php foreach ($years as $y): ?>
-            <option value="<?= e($y['year']) ?>" <?= $fee_year == $y['year'] ? 'selected' : '' ?>><?= e($y['year']) ?> (<?= e(t($y['status'])) ?>)</option>
+            <option value="<?= e($y['year']) ?>" <?= $fee_year == $y['year'] ? 'selected' : '' ?>><?= e($y['year']) ?><?= (int)$y['year'] === (int)date('Y') ? ' — ' . te('this year') : '' ?></option>
             <?php endforeach; ?>
           </select>
         </div>
@@ -210,8 +210,10 @@ foreach ($years as $y) {
             <?php foreach ($genYears as $yy): $m = $genMeta[$yy] ?? null; ?>
             <option value="<?= $yy ?>" data-past="<?= empty($m['past']) ? 0 : 1 ?>"
                     data-cron="<?= empty($m['cron']) ? 0 : 1 ?>"
-                    <?= $genYear === $yy ? 'selected' : '' ?>><?= $yy ?><?php if ($m): ?>
-              (<?= e(t($m['status'])) ?><?= $m['due'] !== '' ? ', ' . te('Due date') . ' ' . e($m['due']) : '' ?>)<?php endif; ?></option>
+                    <?= $genYear === $yy ? 'selected' : '' ?>><?= $yy ?><?php if ($m): ?> —
+              <?php // "open/closed" is a database flag; what an officer needs to know is
+                    // whether the nightly job bills this year or they must press Generate.
+                    if (!empty($m['cron'])): ?><?= te('billed automatically') ?><?php else: ?><?= te('generate manually') ?><?php if (!empty($m['past'])): ?> · <?= te('past year') ?><?php endif; ?><?php endif; ?><?php endif; ?></option>
             <?php endforeach; ?>
           </select>
         </div>
