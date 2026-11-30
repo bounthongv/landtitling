@@ -9,6 +9,9 @@ $canDelete = ($role === 'admin' || !empty($user['is_super']));
 // Parcel Entry (manual edit) allows officer + admin; managers are read-only. Editing is
 // blocked per-row once the parcel has a fee slip (payment) issued.
 $canEdit = in_array($role, ['officer', 'admin'], true);
+// Demo escape hatch: allow a super admin to override a live-slip lock. Env-gated
+// (PARCEL_EDIT_OVERRIDE) and re-checked by the API, which also audits the save.
+$overrideAllowed = !empty($user['is_super']) && !empty($cfg['parcel_edit_override']);
 
 // Delete a parcel from the registry — admin or super. Filters ride through the form's
 // hidden fields so the redirect returns to the same list the officer was looking at.
@@ -187,7 +190,10 @@ $taxMeta = [
         <h2><?= te('Cannot edit parcel') ?></h2>
         <p id="edit-lock-reason"></p>
         <div class="modal-actions">
-          <button class="btn btn-blue" type="button" onclick="hideEditLock()"><?= te('OK') ?></button>
+          <a id="edit-lock-view" class="btn btn-blue" href="#"><?= te('View parcel') ?></a>
+          <a id="edit-lock-edit" class="btn btn-red" href="#" style="display:none;"
+             onclick="return confirm('<?= te('This parcel has a live fee slip. Editing it is a super-admin override and may change the amount on the open slip. Continue?') ?>');"><?= te('Edit anyway') ?></a>
+          <button class="btn" type="button" onclick="hideEditLock()"><?= te('Cancel') ?></button>
         </div>
       </div>
     </div>
@@ -269,7 +275,10 @@ $taxMeta = [
                 <button class="btn btn-sm" type="button" style="background:#5b6472; color:#fff; cursor:help; border:1px solid #454d59;"
                         title="<?= te('A fee slip has already been issued for this parcel, so it cannot be edited.') ?>"
                         data-reason="<?= e(t('A fee slip has already been issued for this parcel, so it cannot be edited.')) ?>"
-                        onclick="showEditLock(this.getAttribute('data-reason'))"><?= te('Edit') ?></button>
+                        data-view="<?= e($base . '/parcel.php?id=' . (int)$p['id']) ?>"
+                        data-edit="<?= e($base . '/parcel_entry.php?id=' . (int)$p['id'] . '&force=1') ?>"
+                        data-can-edit="<?= $overrideAllowed ? '1' : '0' ?>"
+                        onclick="showEditLock(this)"><?= te('Edit') ?></button>
               <?php else: ?>
                 <a class="btn btn-blue btn-sm" href="<?= $base ?>/parcel_entry.php?id=<?= (int)$p['id'] ?>"><?= te('Edit') ?></a>
               <?php endif; ?>
@@ -298,8 +307,12 @@ $taxMeta = [
 // Locked Edit buttons are clickable but muted; clicking explains why in a modal,
 // because a disabled button gives no feedback and the officer UI is used on phones
 // where a hover tooltip is unreachable.
-function showEditLock(reason) {
-  document.getElementById('edit-lock-reason').textContent = reason;
+function showEditLock(btn) {
+  document.getElementById('edit-lock-reason').textContent = btn.getAttribute('data-reason') || '';
+  document.getElementById('edit-lock-view').setAttribute('href', btn.getAttribute('data-view') || '#');
+  var edit = document.getElementById('edit-lock-edit');
+  edit.setAttribute('href', btn.getAttribute('data-edit') || '#');
+  edit.style.display = btn.getAttribute('data-can-edit') === '1' ? '' : 'none';
   document.getElementById('edit-lock-modal').classList.add('show');
 }
 function hideEditLock() {

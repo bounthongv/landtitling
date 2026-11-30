@@ -4,6 +4,7 @@ require_once __DIR__ . '/../../lib/db.php';
 require_once __DIR__ . '/../../lib/auth.php';
 require_once __DIR__ . '/../../lib/validate.php';
 require_once __DIR__ . '/../../lib/fee.php';
+require_once __DIR__ . '/../../lib/slip.php';
 
 $pdo = db_connect();
 $method = $_SERVER['REQUEST_METHOD'];
@@ -419,6 +420,11 @@ if ($method === 'POST') {
     // has been issued (and not rejected/refunded) the citizen may hold it, so the
     // parcel must keep matching what was billed. This is enforced here, not only in
     // the list's Edit button, because the API is reachable directly.
+    //
+    // Demo escape hatch: a super admin may override the lock with force=1, but only
+    // when PARCEL_EDIT_OVERRIDE is enabled in .env. The bypass is audited and the
+    // open ISSUED slip is re-priced after the save (see the obligation block below).
+    $overrideAudit = null;
     if ($existingId) {
         $st = $pdo->prepare("SELECT district_id FROM parcels WHERE id = :id");
         $st->execute([':id' => $existingId]);
@@ -427,11 +433,19 @@ if ($method === 'POST') {
         if ($scope['district_id'] !== null && (int)$current['district_id'] !== (int)$scope['district_id']) {
             json_error('Parcel outside your district', 403, 'out_of_scope');
         }
-        $st = $pdo->prepare("SELECT COUNT(*) FROM payments
+        $st = $pdo->prepare("SELECT DISTINCT status FROM payments
             WHERE parcel_id = :id AND status IN ('ISSUED','SUBMITTED','PAID')");
         $st->execute([':id' => $existingId]);
-        if ((int)$st->fetchColumn() > 0) {
-            json_error('A fee slip has already been issued for this parcel, so it cannot be edited.', 409, 'parcel_issued');
+        $blocking = array_column($st->fetchAll(), 'status');
+        if ($blocking) {
+            $cfg = require __DIR__ . '/../../lib/config.php';
+            $allowed = !empty($me['is_super'])
+                && !empty($parcelData['force'])
+                && !empty($cfg['parcel_edit_override']);
+            if (!$allowed) {
+                json_error('A fee slip has already been issued for this parcel, so it cannot be edited.', 409, 'parcel_issued');
+            }
+            $overrideAudit = ['blocking_statuses' => $blocking];
         }
     }
     
@@ -496,8 +510,33 @@ if ($method === 'POST') {
             WHERE parcel_id = :id AND fee_year = :fy AND amount_paid = 0");
         $st->execute([':id' => $parcelId, ':fy' => (int)date('Y')]);
         if ($st->fetchColumn()) {
-            fee_upsert_obligation($pdo, $parcelId, (int)date('Y'));
+            $ob = fee_upsert_obligation($pdo, $parcelId, (int)date('Y'));
+            // An override can leave a citizen holding an ISSUED slip whose amount
+            // and QR no longer match the corrected parcel. Refresh it in place so
+            // the reference they already have stays usable.
+            if ($overrideAudit !== null && $ob) {
+                $outstanding = round((float)$ob['amount_due'] + (float)$ob['penalty'] - (float)$ob['amount_paid'], 2);
+                $outstanding = max(0, $outstanding);
+                $ops = $pdo->prepare("SELECT id, reference_no FROM payments
+                    WHERE obligation_id = :oid AND fee_year = :fy AND status = 'ISSUED'");
+                $ops->execute([':oid' => (int)$ob['id'], ':fy' => (int)date('Y')]);
+                foreach ($ops->fetchAll() as $op) {
+                    $qr = slip_qr_payload($op['reference_no'], $outstanding);
+                    $pdo->prepare("UPDATE payments SET amount = :amt, slip_qr = :qr WHERE id = :id")
+                        ->execute([':amt' => $outstanding, ':qr' => $qr, ':id' => (int)$op['id']]);
+                }
+            }
         }
+    }
+
+    if ($overrideAudit !== null) {
+        fee_audit($pdo, $me['sub'], 'parcel_override_edit', 'parcel', $parcelId, [
+            'parcel_no'         => $parcelNo,
+            'blocking_statuses' => $overrideAudit['blocking_statuses'],
+            'area_sqm'          => (float)$area,
+            'zone_code'         => $zone,
+            'road_category'     => $road,
+        ]);
     }
     
     // Handle owners (replace existing owners with provided list)

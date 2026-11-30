@@ -275,6 +275,13 @@ if ($editId > 0) {
     }
 }
 
+// Super-admin demo override. The API independently re-checks is_super + force +
+// PARCEL_EDIT_OVERRIDE; this only decides whether the UI submits force=1 and warns.
+$forceOverride = $editId > 0
+    && !empty($_GET['force'])
+    && !empty($user['is_super'])
+    && !empty($cfg['parcel_edit_override']);
+
 ?>
 <!DOCTYPE html>
 <html lang="<?= i18n_current() ?>">
@@ -447,6 +454,9 @@ if ($editId > 0) {
   </aside>
   <main class="main">
     <h1><?= te('Parcel Entry') ?></h1>
+    <?php if ($forceOverride): ?>
+    <p class="flash err" style="margin-bottom:12px;"><?= te('Super-admin override: this parcel already has a fee slip. Saving will change the parcel and re-price the open slip; a PAID amount is not rewritten.') ?></p>
+    <?php endif; ?>
     <?php if ($is_manager): ?>
     <p class="sub" style="margin-bottom:12px;"><?= te('Read-only access: you can view every screen but cannot make changes.') ?></p>
     <?php endif; ?>
@@ -961,6 +971,7 @@ const I18N = <?= json_encode([
 const EDIT_PARCEL = <?php echo json_encode($editParcel ?? null, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 const EDIT_OWNERS = <?php echo json_encode($editOwners ?? [], JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT); ?>;
 const EDIT_MODE = !!EDIT_PARCEL;
+const FORCE_OVERRIDE = <?= $forceOverride ? 'true' : 'false' ?>;
 
 /* ---------- helpers ---------- */
 function esc(s) { return String(s ?? '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
@@ -1255,6 +1266,7 @@ document.getElementById('parcel-form').addEventListener('submit', async (e) => {
 
   const parcel = {
     id:                 EDIT_MODE ? EDIT_PARCEL.id : undefined,
+    force:              FORCE_OVERRIDE ? 1 : undefined,
     status:             saveAction === 'draft' ? 'draft' : 'confirmed',
     title_no:           v('ref_no') || null,
     order_no:           v('issue_batch') || null,

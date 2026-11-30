@@ -821,5 +821,9 @@
   "Waived": "ຍົກເວັ້ນແລ້ວ",
   "Refunded": "ຄືນເງິນແລ້ວ",
   "Disputed": "ມີຂໍ້ຂັດແຍ່ງ",
-  "Arrears": "ໜີ້ຄ້າງ"
+  "Arrears": "ໜີ້ຄ້າງ",
+  "View parcel": "ເບິ່ງຕອນດິນ",
+  "Edit anyway": "ແກ້ໄຂຕໍ່",
+  "This parcel has a live fee slip. Editing it is a super-admin override and may change the amount on the open slip. Continue?": "ຕອນດິນນີ້ມີໃບຊຳລະທີ່ຍັງໃຊ້ຢູ່. ການແກ້ໄຂເປັນການຂ້າມສິດຂອງຜູ້ດູແລລະບົບ ແລະ ອາດປ່ຽນຈຳນວນເງິນໃນໃບຊຳລະທີ່ເປີດຢູ່. ສືບຕໍ່ບໍ?",
+  "Super-admin override: this parcel already has a fee slip. Saving will change the parcel and re-price the open slip; a PAID amount is not rewritten.": "ການຂ້າມສິດຂອງຜູ້ດູແລລະບົບ: ຕອນດິນນີ້ມີໃບຊຳລະແລ້ວ. ການບັນທຶກຈະປ່ຽນຕອນດິນ ແລະ ປັບລາຄາໃບຊຳລະທີ່ເປີດຢູ່; ຈຳນວນທີ່ຈ່າຍແລ້ວຈະບໍ່ຖືກຂຽນຄືນ."
 }

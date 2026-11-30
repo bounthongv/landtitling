@@ -51,6 +51,10 @@ return [
     // Dev-only: echo the OTP back in the API response so the login screen can show it.
     // MUST be unset/false in production, otherwise any caller can read the code.
     'otp_debug'    => (getenv('OTP_DEBUG') ?: '0') === '1',
+    // Demo escape hatch: a super admin may edit a parcel that already has a live fee
+    // slip by sending force=1 (audited, and the open ISSUED slip is re-priced). Off by
+    // default — never enable this on a real collection site.
+    'parcel_edit_override' => in_array(strtolower((string)(getenv('PARCEL_EDIT_OVERRIDE') ?: '0')), ['1', 'true', 'yes', 'on'], true),
     // Optional dir of improved Tesseract traineddata (e.g. tessdata_best lao model).
     // When set, ocr.php passes --tessdata-dir so the app uses it without touching the
     // system model. Empty = use the system default tessdata.
