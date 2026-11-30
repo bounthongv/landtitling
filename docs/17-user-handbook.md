@@ -151,7 +151,7 @@ them:
 | Province / District / Village | the land's location, three cascading dropdowns |
 | Issued To | the owner's name as printed |
 | Map sheet (ເລກແຜນທີ່) | e.g. `A250-038` — needed or citizens cannot find the parcel |
-| Parcel No (ເລກຕອນດິນ) | e.g. `611` |
+| Parcel No (ຕອນດິນເລກທີ) | e.g. `611` |
 | Land Area | in m2 |
 
 **Optional details** — title type, book/volume/page, land use, issue date,
@@ -197,7 +197,7 @@ This is the **only** way a scanned title becomes a parcel. (There is no separate
 Two things worth knowing:
 
 - The OCR is **label-anchored**: it looks for the printed field names
-  ("ເລກຕອນດິນ", "ເລກແຜນທີ່", …) and reads the words beside them. It does not
+  ("ຕອນດິນເລກທີ", "ເລກແຜນທີ່", …) and reads the words beside them. It does not
   rely on the fields being in a fixed position, so both certificate layouts in
   circulation work.
 - **Discard** permanently deletes the scan and its image. Scanning a title and
@@ -625,12 +625,12 @@ on the land title:
 2. **District (ເມືອງ)**
 3. **Village (ບ້ານ)**
 4. **Map sheet (ເລກແຜນທີ່)** — e.g. `A250-038`
-5. **Parcel number (ເລກຕອນດິນ)** — e.g. `611`
+5. **Parcel number (ຕອນດິນເລກທີ)** — e.g. `611`
 
 All five are required. A parcel number on its own is not enough, because the
 same number can exist in another village, and a map sheet repeats across
 villages. If any one is missing the app says
-*ກະລຸນາເລືອກແຂວງ, ເມືອງ, ບ້ານ ແລະ ປ້ອນເລກແຜນທີ່ ແລະ ເລກຕອນດິນ*.
+*ກະລຸນາເລືອກແຂວງ, ເມືອງ, ບ້ານ ແລະ ປ້ອນເລກແຜນທີ່ ແລະ ຕອນດິນເລກທີ*.
 
 **Looking a parcel up does not add it to the account.** That is the next step,
 and it is optional.
@@ -639,7 +639,7 @@ If the parcel is not found: check the map sheet and parcel number against the
 paper title character by character. That is the usual cause, and it is what the
 app's message tells the citizen:
 
-> *ບໍ່ພົບຕອນດິນ — ກະລຸນາກວດເບິ່ງ ເລກແຜນທີ່ ແລະ ເລກຕອນດິນ ໃຫ້ກົງກັບໃບຕາດິນ*
+> *ບໍ່ພົບຕອນດິນ — ກະລຸນາກວດເບິ່ງ ເລກແຜນທີ່ ແລະ ຕອນດິນເລກທີ ໃຫ້ກົງກັບໃບຕາດິນ*
 
 If the app says the number matches **more than one parcel**
 (*ຕອນດິນເລກນີ້ ມີຫຼາຍກວ່າຫນຶ່ງຕອນ*), the register holds two parcels with the
@@ -813,7 +813,7 @@ new rate.
 
 | English | Lao |
 |---|---|
-| Parcel / parcel no | ຕອນດິນ / ເລກຕອນດິນ |
+| Parcel / parcel no | ຕອນດິນ / ຕອນດິນເລກທີ |
 | Map sheet | ເລກແຜນທີ່ |
 | Land title | ໃບຕາດິນ |
 | Province / district / village | ແຂວງ / ເມືອງ / ບ້ານ |

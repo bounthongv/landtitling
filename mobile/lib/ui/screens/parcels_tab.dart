@@ -112,7 +112,7 @@ class _ParcelsTabState extends State<ParcelsTab> {
         context,
       ).push(MaterialPageRoute<void>(builder: (_) => const FindParcelScreen())),
       icon: const Icon(Icons.search),
-      label: const Text('ຄົ້ນຫາຕອນດິນດ້ວຍເລກຕອນດິນ'),
+      label: const Text('ຄົ້ນຫາຕອນດິນດ້ວຍຕອນດິນເລກທີ'),
       style: OutlinedButton.styleFrom(
         foregroundColor: GovColors.gov,
         side: const BorderSide(color: GovColors.gov),

@@ -1,7 +1,7 @@
 name: landfee_citizen
 description: "Land tax payment app for citizens - Savannakhet Province"
 publish_to: 'none'
-version: 0.1.0+4
+version: 0.1.0+5
 
 environment:
   sdk: ^3.11.0
