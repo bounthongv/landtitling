@@ -196,7 +196,7 @@
   tr { transition: background 0.15s; }
   tr:hover { background: #f7faf6; }
 
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 18px; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; border: none; text-decoration: none; color: #fff; transition: all 0.2s; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 11px 18px; border-radius: 8px; font-size: 16px; font-weight: 600; cursor: pointer; border: none; text-decoration: none; color: #fff; background: #5b6472; transition: all 0.2s; }
   .btn:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
   .btn:active { transform: translateY(0); }
   .btn-sm { padding: 6px 12px; font-size: 12px; }
