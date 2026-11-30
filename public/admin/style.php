@@ -243,6 +243,13 @@
     outline: none; border-color: var(--green); box-shadow: 0 0 0 3px rgba(27,94,32,0.12);
   }
 
+  /* Placeholder "mask" text (e.g. A250-038, 020 5555 1234) is an example, not
+     entered data — keep it clearly lighter than a real value so the counter
+     search form cannot be misread. Firefox fades placeholders by default, so
+     opacity is pinned to 1. */
+  input::placeholder, textarea::placeholder { color: #9aa797; opacity: 1; }
+  input::-webkit-input-placeholder, textarea::-webkit-input-placeholder { color: #9aa797; }
+
   /* File inputs: the browser draws "Choose File / No file chosen" in its own
      locale, which ignores the page language. The native input is made
      invisible over our own button + filename text instead. */
