@@ -183,6 +183,31 @@ table for transparency. Nothing to do; a receipt can still be printed.
   sparingly; every action is written to the audit log.
 - **Print receipt** on every Paid payment; **Print slip** on Issued ones.
 
+### Resetting a paid payment (testing tool, super admin only)
+
+`ຣີເຊັດ (ທົດສອບ)` — **Reset (test)** — appears next to every Paid payment
+in the counter/alerts tables and in the ledger card, but only for the **super
+admin** account (`is_super`). It exists because the test database has few
+parcels: it lets the same parcel be paid again and again.
+
+What one click does, in a single transaction:
+
+| Step | Effect |
+|------|--------|
+| payment | `PAID` → `REJECTED`, `paid_at` cleared, `verify_note` says "Reset for testing", the row and its receipt are **kept** |
+| bank match | the statement line that matched it (`bank_transactions.matched_payment_id`) is released back to `unmatched`, so re-importing the same CSV matches again |
+| obligation | re-derived from the payments still `PAID` → back to `UNPAID` (or `PARTIAL` when other money remains), `amount_paid` reduced, the 10% surcharge returns to its live, date-derived value |
+| audit | `payment_reset` row with the reference, amount, reason and the resulting obligation status |
+
+Refused: payments that are not `PAID` (409 `bad_state`), payments inside an
+agent handover batch (409 `in_handover_batch` — the batch is the cash trail
+there), and any account that is not the super admin (403 `super_admin_only`).
+
+Set `PAYMENT_RESET_ADMIN=1` in the server `.env` to let **district admins**
+reset payments in their own district as well; leave it unset on a real
+collection site. Nothing is ever deleted, so a reset cannot destroy history —
+it only re-opens the obligation.
+
 ## 5. Printing slips and receipts
 
 - The **order slip** (ພິມໃບຊໍາລະ) is the pre-payment document with the QR

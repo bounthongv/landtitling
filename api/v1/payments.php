@@ -327,6 +327,92 @@ if ($method === 'POST' && isset($_GET['id']) && isset($_GET['reject'])) {
     json_ok(['id' => $id, 'status' => 'REJECTED', 'obligation' => $obligation]);
 }
 
+// ---- RESET a PAID payment (testing tool, super admin) ----
+// Undoes a settlement so the same parcel can be paid (and tested) again: the
+// payment becomes REJECTED — kept, never deleted — any bank-statement line it
+// matched is released, and the obligation is re-derived from the payments that
+// are still PAID, so it drops back to UNPAID (or PARTIAL when other money
+// remains). The 10% surcharge returns to its live, date-derived value instead
+// of staying frozen at the settlement amount.
+//
+// Guarded to the super admin by default (PAYMENT_RESET_ADMIN=1 additionally
+// lets district admins do it) because it rewrites money records: a mis-click on
+// a real payment makes a paid parcel look unpaid and invites a second
+// collection. Payments inside an agent handover batch are refused — the batch
+// is the money trail there.
+if ($method === 'POST' && isset($_GET['id']) && isset($_GET['reset_paid'])) {
+    $me = require_auth(['admin']);
+    require_staff_write($me);
+    $isSuper = !empty($me['is_super']);
+    $allowAdmin = in_array(strtolower((string)getenv('PAYMENT_RESET_ADMIN')), ['1', 'true', 'yes', 'on'], true);
+    if (!$isSuper && !($allowAdmin && ($me['role'] ?? '') === 'admin')) {
+        json_error('Only the super admin may reset a paid payment', 403, 'super_admin_only');
+    }
+
+    $id = (int)$_GET['id'];
+    $body = read_json_body();
+    $reason = trim((string)($body['reason'] ?? ''));
+
+    $pdo->beginTransaction();
+    try {
+        $st = $pdo->prepare("SELECT * FROM payments WHERE id = :id FOR UPDATE");
+        $st->execute([':id' => $id]);
+        $payment = $st->fetch();
+        if (!$payment) {
+            $pdo->rollBack();
+            json_error('Payment not found', 404, 'not_found');
+        }
+        if (!payment_in_scope($me, payment_district($pdo, $payment))) {
+            $pdo->rollBack();
+            json_error('Payment outside your district', 403, 'out_of_scope');
+        }
+        if ($payment['status'] !== 'PAID') {
+            $pdo->rollBack();
+            json_error('Only a paid payment can be reset', 409, 'bad_state');
+        }
+        if (!empty($payment['handover_id'])) {
+            $pdo->rollBack();
+            json_error('Payment belongs to an agent handover batch — reset the batch instead', 409, 'in_handover_batch');
+        }
+
+        $mark = 'Reset for testing' . ($reason !== '' ? ': ' . $reason : '');
+        $pdo->prepare("UPDATE payments
+            SET status = 'REJECTED', paid_at = NULL, bank_import_id = NULL,
+                verified_by = :v, verify_method = 'manual', verify_note = :n
+            WHERE id = :id")
+            ->execute([':v' => $me['sub'], ':n' => $mark, ':id' => $id]);
+
+        // Free the statement line so importing/matching the same file again works.
+        $pdo->prepare("UPDATE bank_transactions
+            SET matched_payment_id = NULL, match_status = 'unmatched'
+            WHERE matched_payment_id = :id")->execute([':id' => $id]);
+
+        $obligation = null;
+        if (!empty($payment['obligation_id'])) {
+            $obligation = fee_settle_obligation($pdo, (int)$payment['obligation_id']);
+            if ($obligation && in_array($obligation['status'], ['UNPAID', 'PARTIAL'], true)) {
+                $pen = fee_penalty_auto((float)$obligation['amount_due'], $obligation['due_date'] ?? null);
+                $pdo->prepare("UPDATE fee_obligations SET penalty = :p, updated_at = now() WHERE id = :id")
+                    ->execute([':p' => $pen, ':id' => (int)$obligation['id']]);
+                $obligation['penalty'] = $pen;
+            }
+        }
+        $pdo->commit();
+    } catch (\Throwable $e) {
+        if ($pdo->inTransaction()) { $pdo->rollBack(); }
+        json_error('Reset failed: ' . $e->getMessage(), 500, 'reset_failed');
+    }
+
+    fee_audit($pdo, $me['sub'] ?? null, 'payment_reset', 'payment', $id, [
+        'reference_no' => $payment['reference_no'],
+        'amount' => (float)$payment['amount'],
+        'reason' => $reason !== '' ? $reason : null,
+        'reset_by_super' => $isSuper,
+        'obligation_status_after' => $obligation['status'] ?? null,
+    ]);
+    json_ok(['id' => $id, 'status' => 'REJECTED', 'obligation' => $obligation]);
+}
+
 // ---- WAIVE the obligation behind a payment (officer) ----
 if ($method === 'POST' && isset($_GET['id']) && isset($_GET['waive'])) {
     $me = require_auth(['officer', 'admin']);

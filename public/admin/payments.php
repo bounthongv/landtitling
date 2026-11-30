@@ -15,6 +15,14 @@ if (!$is_logged_in) { header('Location: login.php'); exit; }
 $role = $user['role'];
 $token = $_SESSION['admin_token'];
 
+// "Reset a paid payment" is a testing tool: it rewrites money records, so it is
+// the super admin's alone unless the server sets PAYMENT_RESET_ADMIN=1 (which
+// then also lets district admins undo payments in their own district).
+$is_super = !empty($user['is_super']);
+$can_reset = $is_super
+    || (in_array(strtolower((string)getenv('PAYMENT_RESET_ADMIN')), ['1', 'true', 'yes', 'on'], true)
+        && $role === 'admin');
+
 // Managers are read-only: the ledger is the only payments screen they see.
 if ($is_manager && $_SERVER['REQUEST_METHOD'] === 'POST') {
     http_response_code(403);
@@ -51,6 +59,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['do_action'])) {
         }
     }
     if ($action === 'waive')  { $body['reason'] = $_POST['reason'] ?? t('Waived by officer'); }
+    if ($action === 'reset_paid') {
+        $reason = trim((string)($_POST['reason'] ?? ''));
+        if ($reason !== '') { $body['reason'] = $reason; }
+    }
     if ($action === 'settle') {
         // Counter flow: money already collected at the office.
         // cash/cheque: create + settle in one step (verify_method='counter').
@@ -120,7 +132,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && !empty($_POST['do_action'])) {
         if (!empty($d['ok'])) {
             $msg = ['verify' => t('Payment verified — obligation settled.'),
                     'reject' => t('Payment rejected.'),
-                    'waive'  => t('Obligation waived.')][$action] ?? t('Done');
+                    'waive'  => t('Obligation waived.'),
+                    'reset_paid' => t('Payment reset — the parcel is unpaid again.')][$action] ?? t('Done');
         } else {
             $msg = $d['error']['message'] ?? t('Action failed');
             $msgType = 'err';
@@ -283,6 +296,14 @@ function render_payment_card(array $p, string $base): void
                 <button class="btn btn-red btn-sm" type="submit"><?= te('Reject') ?></button>
               </form>
             <?php endif; ?>
+            <?php if ($p['status'] === 'PAID' && $can_reset): ?>
+              <form method="post" style="display:inline"
+                    onsubmit="return confirm('<?= te('Reset this payment for testing? The parcel becomes unpaid again; the payment and its receipt stay as a rejected record.') ?>');">
+                <input type="hidden" name="do_action" value="reset_paid">
+                <input type="hidden" name="payment_id" value="<?= (int)$p['id'] ?>">
+                <button class="btn btn-red btn-sm" type="submit"><?= te('Reset (test)') ?></button>
+              </form>
+            <?php endif; ?>
             <?php if ($p['status'] === 'PAID' && !empty($p['obligation_id'])): ?>
               <form method="post" style="display:inline">
                 <input type="hidden" name="do_action" value="waive">
@@ -412,7 +433,17 @@ function render_payment_card(array $p, string $base): void
               <td><?= e(payment_method_display($p)) ?><?= $p['bank_ref'] ? ' (' . e($p['bank_ref']) . ')' : '' ?></td>
               <td><?= number_format((float)$p['amount'], 0) ?></td>
               <td><?= $p['paid_at'] ? e(date('d M Y H:i', strtotime((string)$p['paid_at']))) : '—' ?></td>
-              <td><a href="<?= $base ?>/slip_print.php?id=<?= (int)$p['id'] ?>&receipt=1" target="_blank" class="btn btn-green btn-sm"><?= te('Receipt') ?></a></td>
+              <td style="white-space:nowrap;">
+                <a href="<?= $base ?>/slip_print.php?id=<?= (int)$p['id'] ?>&receipt=1" target="_blank" class="btn btn-green btn-sm"><?= te('Receipt') ?></a>
+                <?php if ($can_reset): ?>
+                      <form method="post" style="display:inline"
+                            onsubmit="return confirm('<?= te('Reset this payment for testing? The parcel becomes unpaid again; the payment and its receipt stay as a rejected record.') ?>');">
+                        <input type="hidden" name="do_action" value="reset_paid">
+                        <input type="hidden" name="payment_id" value="<?= (int)$p['id'] ?>">
+                        <button class="btn btn-red btn-sm" type="submit"><?= te('Reset (test)') ?></button>
+                      </form>
+                      <?php endif; ?>
+              </td>
             </tr>
             <?php endforeach; ?>
           </tbody>
@@ -533,7 +564,17 @@ function render_payment_card(array $p, string $base): void
                 <td><?= e($p['parcel_no']) ?></td>
                 <td><?= number_format((float)$p['amount'], 0) ?></td>
                 <td><?= e(substr((string)$p['paid_at'], 11, 5)) ?></td>
-                <td><a href="<?= $base ?>/slip_print.php?id=<?= (int)$p['id'] ?>&receipt=1" target="_blank" class="btn btn-green btn-sm"><?= te('Receipt') ?></a></td>
+                <td style="white-space:nowrap;">
+                  <a href="<?= $base ?>/slip_print.php?id=<?= (int)$p['id'] ?>&receipt=1" target="_blank" class="btn btn-green btn-sm"><?= te('Receipt') ?></a>
+                  <?php if ($can_reset): ?>
+                      <form method="post" style="display:inline"
+                            onsubmit="return confirm('<?= te('Reset this payment for testing? The parcel becomes unpaid again; the payment and its receipt stay as a rejected record.') ?>');">
+                        <input type="hidden" name="do_action" value="reset_paid">
+                        <input type="hidden" name="payment_id" value="<?= (int)$p['id'] ?>">
+                        <button class="btn btn-red btn-sm" type="submit"><?= te('Reset (test)') ?></button>
+                      </form>
+                      <?php endif; ?>
+                </td>
               </tr>
               <?php endforeach; ?>
             </tbody>
