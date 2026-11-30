@@ -2,7 +2,7 @@
 
 ## What is this?
 Land Fee Payment MVP for Savannakhet Province (Lao). Three front-ends over one PHP JSON API and a PostgreSQL DB:
-- **Citizen PWA** (`public/citizen/`) — mobile-first, installable: phone-OTP login, fee quote, payment slip, tracking
+- **Citizen PWA** (`public/citizen/`) — mobile-first, installable: email-OTP login, fee quote, payment slip, tracking
 - **Citizen Flutter app** (`mobile/`) — the native Android/iOS client for paying the land tax (same JSON API; plan in `docs/8-citizen-flutter-app-plan.md`)
 - **Officer Back-Office** (`public/admin/`) — scan-upload + OCR review, parcel registry, zone-rate editor, verify/reject payments, MOF reports
 
@@ -27,12 +27,17 @@ Land Fee Payment MVP for Savannakhet Province (Lao). Three front-ends over one P
 | `lib/auth.php` | HS256 JWT (no deps); reads `Authorization: Bearer` header only |
 | `lib/otp.php` | Stateless signed OTP tokens + the `otp_send_email()` seam |
 | `lib/mail.php` | Outbound email via PHP `mail()` (needs a system MTA + `MAIL_FROM`) |
+| `lib/rate_limit.php` | Fixed-window throttle on `auth_attempts` (migration 016); fails **open** |
+| `lib/i18n.php` + `lang/lo.json` | Bilingual back-office helper: `t()`/`te()`, English source string → Lao map, Lao default |
+| `lib/phone.php` | `citizen_normalise_phone()` — one canonical form for the phone sign-in |
 | `lib/validate.php` | `collect_errors` / `validate_*` / `reject_on_errors` |
 | `lib/slip.php` | `LFE-{year}-{seq6}` reference generator (sequence-backed) + A4 slip HTML |
-| `lib/fee.php` | Zone rate lookup, `fee_upsert_obligation`, `fee_settle_obligation`, `fee_audit` |
-| `lib/ocr.php` | Tesseract OCR (`lao+eng --psm 3 -c tessedit_create_tsv=1`, via GD + `proc_open`) |
+| `lib/fee.php` | Zone rate lookup, `fee_upsert_obligation`, `fee_settle_obligation`, `fee_penalty_sql`, `fee_audit` |
+| `lib/ocr.php` | Two OCR engines: Tesseract (`lao+eng --psm 3 -c tessedit_create_tsv=1`, GD + `proc_open`) and Google **Gemini 2.5 Flash** (`GEMINI_API_KEY`) |
 | `lib/title_parser.php` | Lao/EN title field parser + district/village fuzzy resolution |
 | `lib/bank_match.php` | Bank CSV parsing + the §5 matching engine |
+| `cron/cron_generate_obligations.php` | Nightly assessment of `open` fee years for confirmed parcels (see `cron/README.md`) |
+| `tool/agent_e2e.ps1` | PowerShell end-to-end check of the agent cash flow against a disposable DB |
 | `api/v1/*.php` | **The live** versioned JSON API (auth, fee, payments, districts, villages, rates, parcels, scans, reports; `agent/*` = cash collection, `officer/agent-handover.php` = batch verify) |
 | `public/admin/*.php` | Officer back-office screens |
 | `public/citizen/*.php` | Citizen PWA screens + manifest + service worker |
@@ -49,8 +54,10 @@ Land Fee Payment MVP for Savannakhet Province (Lao). Three front-ends over one P
 - **The seed creates no users.** `sav_officer` / `demo1234` exists only in the live DB; the local Docker DB has no officer (and historically a bad hash). Insert a user manually if you need local login.
 - **Same-origin URLs are path-based:** API base = `/api/v1`, officer UI = `/admin`, citizen UI = `/citizen` (the web root is the repo's `public/`; `/public/admin/...` is a 404). `lib/config.php` derives the host from the request, so never hardcode `localhost` or the domain. Env overrides `API_BASE` and `UPLOADS` exist for local dev/testing (defaults unchanged in prod).
 - **`lib/auth.php` only reads the `Authorization` header.** Admin server pages decode the session JWT directly (see `admin/common.php::admin_user()`); the fallback header path is for CLI/cookie-less access.
-- **DB changes are manual on the server.** CI pull-only deploys code (git pull + chown + Apache restart); it never runs migrations/schema/seed. Migrations applied as `postgres` create tables/sequences owned by `postgres`; the web role (`landfee_web`) then needs explicit grants. Missing grants show up as empty admin tables plus empty-body 500s from the affected API endpoints.
-- **`.env` at repo root** is gitignored and loaded by `lib/config.php` for prod secrets. Don't commit credentials; don't hardcode them in `config.php`.
+- **DB changes are manual on the server.** CI deploys code only (`git reset --hard origin/main` + `git clean -fd` + `ln -sfn ../api public/api` + `sudo chown` + Apache restart); it never runs migrations/schema/seed. `git clean -fd` does not touch gitignored uploads. Migrations applied as `postgres` create tables/sequences owned by `postgres`; the web role (`landfee_web`) then needs explicit grants. Missing grants show up as empty admin tables plus empty-body 500s from the affected API endpoints.
+- **`.env` at repo root** is gitignored and loaded by `lib/config.php` for prod secrets. Don't commit credentials; don't hardcode them in `config.php`. Read config keys via `getenv()` + a default (env vars win over the file). Env vars of note: `OTP_DEBUG`, `MAIL_FROM`/`MAIL_FROM_NAME`, `GEMINI_API_KEY`, `OCR_TESSDATA_DIR`, `API_BASE`, `UPLOADS`, `BANK_QR_*`.
+- **The back-office UI is bilingual, Lao by default.** English source strings are the keys in `lang/lo.json`; wrap every user-visible string in `te('...')` (HTML) or `t('...')` (plain) from `lib/i18n.php`. The `lang` cookie selects `lo`/`en`, flipped by `public/admin/lang.php`. A raw English string renders English even in Lao mode — it is not auto-translated by filename.
+- **All dates/times are Asia/Vientiane.** `lib/config.php` calls `date_default_timezone_set('Asia/Vientiane')` and `lib/db.php` sets the DB session timezone to match, so PHP `paid_at` and DB `CURRENT_TIMESTAMP` agree (the host defaults to UTC; this was a real 7-hour bug). Don't revert it to UTC.
 - **`OTP_DEBUG=1` is required for local citizen login and MUST be unset in production.** The OTP is now a stateless signed token (`lib/otp.php`) carried through `otp/request` → `otp/verify`; the old session-based code could never verify because the citizen pages call the API server-side with no cookie. With `OTP_DEBUG=1` the code is echoed in `data.debug_code` so the login screen can show it — without it, any caller could read the code.
 - **SMS was dropped; OTPs go by email.** Citizen login is email-based (`users.email`, nullable + unique-indexed). Delivery goes through `lib/mail.php` → PHP `mail()`, which needs a working MTA on the host **and** `MAIL_FROM` in `.env`; without them `otp/request` still succeeds but nothing is sent (`data.sent === false`).
 - **Basic data is admin-maintained** via `public/admin/basic_data.php` (province, districts, villages, lookups, zone rates, fee years) and `public/admin/users.php`. Both are **admin-role only**. Deleting a row that is still referenced is refused with a message naming the counts, rather than failing on an FK.
@@ -83,7 +90,7 @@ Land Fee Payment MVP for Savannakhet Province (Lao). Three front-ends over one P
 ## Local Dev
 - PHP 8.3+ built-in server from repo root: `php -S localhost:8080` with `PGHOST=localhost PGPORT=5432 PGDATABASE=landfee PGUSER=postgres PGPASSWORD=test1234 PG_SCHEMA=landfee`.
 - DB: Docker `landfee-test-postgres` (postgres:16-alpine) on localhost:5432. Load `sql/schema.sql` then `sql/seed_savannakhet.sql` (and `sql/seed_zone_rates_savannakhet.sql` for the A1–O4 zone skeleton).
-- OCR needs the `tesseract` binary with `lao` + `eng` language data and PHP GD; uploads land in `public/uploads` (gitignored).
+- OCR needs the `tesseract` binary with `lao` + `eng` language data and PHP GD; uploads land in `public/uploads` (gitignored). The upload form's `ocr_method` picks **Tesseract (default)** or **Gemini 2.5 Flash**; Gemini requires `GEMINI_API_KEY` (without it the request returns an `ocr_failed` 500) and returns no per-field confidence (defaults are assigned). `OCR_TESSDATA_DIR` points at an optional improved `tessdata_best` model.
 - **Title OCR is label-anchored, not positional.** `scans.php` stores the full page text in `ocr_raw` and the TSV word boxes in `ocr_words`; `title_parse_text()` (labels + regex over the full text) and `title_extract_word_fields()` (reads the words to the right of each printed label on a Tesseract line) are merged by per-field confidence. There is no fixed crop template — two certificate layouts are in circulation and the old 33-cell template only fit one, which is why it was deleted. Don't reintroduce position-based crops; measure against `sample land/` instead.
 - **OCR needs a real capture, and handwritten fields are never expected.** Field rows below ~1000 px on the long edge, red pen markup, or heavily compressed photos come back as noise (a 967×742 annotated screenshot yields almost nothing). Uploads under 500 px are rejected with `image_too_small`; everything else is stored and the officer sees the low `overall_confidence` and types it. A title no / book no / date filled in by pen is not readable by Tesseract, so don't treat it as a parser bug.
 - **Place names are matched on a normalised key.** `title_name_key()` (and its SQL twin `title_name_key_sql()`) drops whitespace and Lao tone marks and folds `ຳ`→`ໍາ` before exact/trigram comparison, because OCR re-spaces and re-spells names. It only affects matching — never rewrite the officer-visible name with it.
@@ -94,14 +101,16 @@ Land Fee Payment MVP for Savannakhet Province (Lao). Three front-ends over one P
 - **Admin:** `sav_officer` / `demo1234` (live DB only) — the name is legacy; its `users.role` is `admin` (district super admin, `is_super = TRUE`, sees and edits every district). It is *not* an officer, so admin-only actions (basic data, users, parcel delete) are available to it. A genuinely `officer`-role account (e.g. `snnk_officer`) cannot.
 - **Citizen:** email OTP — set `OTP_DEBUG=1` locally; the code is echoed in `data.debug_code`. `otp_send_email()` in `lib/otp.php` is the (currently MTA-dependent) email seam, so **no real email is sent without a mail server**.
 
-## Verification (no automated tests exist)
-No test suite, composer, linter, or CI checks — verify manually: start the built-in server + Docker Postgres, exercise the API with curl/JSON, and click through `/admin/` and `/citizen/`. Phases/known open items are tracked in `docs/4-plan-land-fee-mvp.md` (§14).
-The one automated check is `mobile/tool/smoke_test.dart` (Dart) — it drives the Flutter app's own API client against a running API and asserts the citizen contract: the province → district → village cascade, the five-field parcel lookup, the explicit claim (and another citizen's refusal), `ISSUED` → `SUBMITTED` after the receipt upload, cross-citizen isolation, and the officer verifying the submitted payment to `PAID`. It needs the citizen endpoints deployed (see `docs/9-citizen-app-api-contract.md`), migration 015 applied for `SUBMITTED`, and the fixture from `mobile/tool/fixtures/seed_test_data.sql` **re-applied before every run** (the run claims the parcel and settles its obligation); it skips with exit code 2 when the endpoints are absent.
+## Verification
+No PHP test suite, composer, linter or CI checks — verify manually: start the built-in server + Docker Postgres, exercise the API with curl/JSON, and click through `/admin/` and `/citizen/`. Phases/known open items are tracked in `docs/4-plan-land-fee-mvp.md` (§14).
+Two scripted checks exist, both **destructive to the DB they target** — never point them at production:
+- `mobile/tool/smoke_test.dart` (Dart) drives the Flutter app's own API client against a running API and asserts the citizen contract: province → district → village cascade, five-field parcel lookup, explicit claim (and another citizen's refusal), `ISSUED` → `SUBMITTED` after the receipt upload, cross-citizen isolation, officer verify → `PAID`. It needs the citizen endpoints deployed (`docs/9-citizen-app-api-contract.md`), migration 015, and the fixture in `mobile/tool/fixtures/seed_test_data.sql` **re-applied before every run**; skips with exit code 2 when the endpoints are absent.
+- `tool/agent_e2e.ps1` (PowerShell) drives the real agent API (no mocks): create agent → login → obligations → collect → duplicate refusal → receipt → handover → officer verify/reject → ledger filter. Needs Docker Postgres + migration 020, a district with ≥2 unpaid obligations, an admin able to create officers, and the PHP API on a port. It deletes only `agent_e2e_*` data and resets those obligations.
 
 ## Production
 - **Site:** `https://landtax.apis.com.la/admin/` (Apache, DocumentRoot `/var/www/html/landtax/public`, git checkout; `/` redirects to `/admin/index.php`)
 - **DB:** PostgreSQL `landfee` on apis.com.la, schema `landfee`
-- **Deploy:** GitHub Actions `deploy.yml` on push to `main` (needs `VPS_SSH_KEY`); restarts Apache to clear OPcache
+- **Deploy:** GitHub Actions `deploy.yml` on push to `main` (needs `VPS_SSH_KEY`): `git reset --hard origin/main`, `git clean -fd`, re-create the `public/api -> ../api` symlink, `sudo chown apis:www-data`, restart Apache (clears OPcache). Code only — no migrations/seed.
 
 ## Fee Model (user-confirmed)
 Flat, location-only: `fee = zone_rate(zone_code, road_category) × area_sqm`.
