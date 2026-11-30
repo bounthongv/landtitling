@@ -36,6 +36,10 @@ if (!in_array($tab, ['counter', 'bank', 'all'], true)) { $tab = 'counter'; }
 if ($is_manager) { $tab = 'all'; }
 
 $status = $_GET['status'] ?? 'ISSUED';
+// The counter receipt log is a reprint queue, not a per-year view: it lists every
+// counter receipt unless a year is chosen here. Without this the same paid 2026
+// receipt kept appearing under whichever year the officer had selected above.
+$logYear = isset($_GET['log_year']) ? (int)$_GET['log_year'] : 0;
 $methodF = $_GET['method'] ?? '';
 $fee_year = isset($_GET['fee_year']) ? (int)$_GET['fee_year'] : 0;
 
@@ -191,7 +195,8 @@ if ($tab === 'counter') {
     // is the working history for re-printing receipts — the All payments tab
     // and Reports cover deeper history.
     foreach (['cash', 'cheque', 'bank_transfer', 'mobile'] as $m) {
-        $d = api_call('GET', 'payments.php?status=PAID&method=' . $m, null, $token);
+        $d = api_call('GET', 'payments.php?status=PAID&method=' . $m
+            . ($logYear ? '&fee_year=' . $logYear : ''), null, $token);
         foreach (($d['data']['payments'] ?? []) as $row) {
             $counterReceived[] = $row;
             $counterReceivedTotal += (float)$row['amount'];
@@ -383,6 +388,7 @@ function render_payment_card(array $p, string $base): void
         <div id="counter-matches" style="display:none; margin-top:10px;"></div>
 
         <div id="counter-record-box" style="display:none; margin-top:14px; padding-top:12px; border-top:1px dashed #c9b458;">
+          <div id="counter-arrears" style="display:none; margin-bottom:10px; padding:10px 12px; border-radius:6px; background:#fff8e1; border:1px solid #f0d9a0; color:#7a5c00; font-size:13px;"></div>
           <h3 style="margin:0 0 2px;"><?= te('Step 2 — record & settle') ?></h3>
           <p class="sub" id="counter-record-note"></p>
           <form method="post" enctype="multipart/form-data" class="form-grid" id="counter-settle-form" style="display:grid; grid-template-columns:repeat(auto-fill,minmax(180px,1fr)); gap:12px;">
@@ -418,18 +424,33 @@ function render_payment_card(array $p, string $base): void
 
       <div class="form-box">
         <h2><?= te('Received') ?></h2>
-        <p class="sub"><?= te('{n} payment(s), {amount} kip.', ['n' => count($counterReceived), 'amount' => number_format($counterReceivedTotal, 0)]) ?></p>
+        <p class="sub"><?= te('{n} payment(s), {amount} kip.', ['n' => count($counterReceived), 'amount' => number_format($counterReceivedTotal, 0)]) ?>
+          — <?= $logYear ? te('for {year} only', ['year' => $logYear]) : te('all years') ?></p>
+        <form method="get" style="display:flex; gap:8px; align-items:flex-end; margin:0 0 10px;">
+          <input type="hidden" name="tab" value="counter">
+          <div class="form-group" style="margin:0;">
+            <label><?= te('Tax year') ?></label>
+            <select name="log_year">
+              <option value="0"><?= te('-- all --') ?></option>
+              <?php foreach ($counterYears as $y): ?>
+              <option value="<?= (int)$y ?>" <?= $logYear === (int)$y ? 'selected' : '' ?>><?= (int)$y ?></option>
+              <?php endforeach; ?>
+            </select>
+          </div>
+          <button class="btn btn-green btn-sm" type="submit"><?= te('Filter') ?></button>
+        </form>
         <?php if (!$counterReceived): ?>
           <p class="empty"><?= te('No counter payments recorded yet.') ?></p>
         <?php else: ?>
         <table>
-          <thead><tr><th><?= te('Reference') ?></th><th><?= te('Parcel') ?></th><th><?= te('Owner') ?></th><th><?= te('Method') ?></th><th><?= te('Amount') ?></th><th><?= te('Date & time') ?></th><th></th></tr></thead>
+          <thead><tr><th><?= te('Reference') ?></th><th><?= te('Parcel') ?></th><th><?= te('Owner') ?></th><th><?= te('Tax year') ?></th><th><?= te('Method') ?></th><th><?= te('Amount') ?></th><th><?= te('Date & time') ?></th><th></th></tr></thead>
           <tbody>
             <?php foreach ($counterReceived as $p): ?>
             <tr>
               <td><?= e($p['reference_no']) ?></td>
               <td><a href="<?= $base ?>/parcel.php?id=<?= (int)$p['parcel_id'] ?>"><?= e($p['parcel_no']) ?></a></td>
               <td><?= e($p['payer_name'] ?: '—') ?></td>
+              <td><?= (int)($p['fee_year'] ?? 0) ?></td>
               <td><?= e(payment_method_display($p)) ?><?= $p['bank_ref'] ? ' (' . e($p['bank_ref']) . ')' : '' ?></td>
               <td><?= number_format((float)$p['amount'], 0) ?></td>
               <td><?= $p['paid_at'] ? e(date('d M Y H:i', strtotime((string)$p['paid_at']))) : '—' ?></td>
@@ -661,6 +682,7 @@ var ADMIN_TOKEN = <?= json_encode($_SESSION['admin_token'] ?? '') ?>;
     notfound: <?= json_encode(t('Parcel not found.')) ?>,
     noMatch:  <?= json_encode(t('No parcels match the filter.')) ?>,
     alsoOutstanding: <?= json_encode(t('Also outstanding:')) ?>,
+    arrearsWarn: <?= json_encode(t('This parcel still owes earlier years:')) ?>,
     kip:      <?= json_encode(t('kip')) ?>,
     ownerPh:  <?= json_encode(t('-- select owner (payer) --')) ?>,
     assessed: <?= json_encode(t('Obligation for {year} ({status}) — due {due} kip, paid {paid} kip, balance {out} kip')) ?>,
@@ -747,8 +769,41 @@ var ADMIN_TOKEN = <?= json_encode($_SESSION['admin_token'] ?? '') ?>;
       };
     }
   }
+  // Whatever year is being collected, say out loud if EARLIER years are still
+  // unpaid — paying 2026 does not clear 2023-2025, and the officer should see
+  // the arrears before taking the money for a later year.
+  function arrearsWarnStep2(data, year) {
+    var box = document.getElementById('counter-arrears');
+    if (!box) { return; }
+    box.style.display = 'none';
+    box.innerHTML = '';
+    var hist = (data && data.history) || [];
+    var items = [];
+    for (var i = 0; i < hist.length; i++) {
+      var h = hist[i];
+      if (Number(h.fee_year) >= Number(year)) { continue; }
+      if ((h.status === 'UNPAID' || h.status === 'PARTIAL') && Number(h.outstanding) > 0) {
+        items.push('<a href="#" data-arrears-year="' + Number(h.fee_year) + '">'
+          + Number(h.fee_year) + ' (' + fmtKip(h.outstanding) + ' ' + esc(MSG.kip) + ')</a>');
+      }
+    }
+    if (!items.length) { return; }
+    box.innerHTML = '<b>' + esc(MSG.arrearsWarn) + '</b> ' + items.join(' &middot; ');
+    box.style.display = 'block';
+    var links = box.querySelectorAll('a[data-arrears-year]');
+    for (var k = 0; k < links.length; k++) {
+      links[k].onclick = function (ev) {
+        ev.preventDefault();
+        if (yearSel) { yearSel.value = this.getAttribute('data-arrears-year'); }
+        openFee(parcelIdInput.value, settleForm.querySelector('input[name=parcel_no]').value);
+      };
+    }
+  }
+
   function resetRecord() {
     recordBox.style.display = 'none';
+    var ab = document.getElementById('counter-arrears');
+    if (ab) { ab.style.display = 'none'; ab.innerHTML = ''; }
     recordNote.textContent = '';
     ownerSel.innerHTML = '<option value="">' + esc(MSG.ownerPh) + '</option>';
     if (amountInput) { amountInput.value = ''; }
@@ -857,6 +912,7 @@ var ADMIN_TOKEN = <?= json_encode($_SESSION['admin_token'] ?? '') ?>;
         if (preselect) { ownerSel.value = preselect; }
         if (amountInput && payable > 0) { amountInput.value = payable; }
         recordNote.textContent = payable > 0 ? fillText(MSG.expect, { amt: fmtKip(payable) }) : '';
+        arrearsWarnStep2(data, yr);
         syncEvidence();
         recordBox.style.display = 'block';
       })

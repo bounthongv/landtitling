@@ -169,7 +169,25 @@ never reloads during verify/reject — smooth batch processing.
 statement matching (Paid, verify method = auto_statement), shown in a
 table for transparency. Nothing to do; a receipt can still be printed.
 
-## 3a. One open slip per parcel and year
+## 3b. Counter tab: one year at a time, and the receipt log
+
+The Step-1 lookup is year-scoped: choosing 2023 for a parcel assessed only in 2026
+answers "no obligation for 2023 yet", never "paid". Paying a later year does **not**
+settle an earlier one — every year is its own `fee_obligations` row and its own money.
+
+The **Received** table under Step 2 is a reprint queue, not a per-year view: by
+default it lists every counter receipt, newest first, whatever year is selected
+above. It now carries a **Tax year** column and a year filter (`log_year`), and the
+subtitle says "all years" / "for 2026 only", so a paid 2026 receipt can no longer be
+mistaken for a 2023 payment.
+
+Step 2 also warns when the parcel still owes **earlier** years
+("ຕອນດິນນີ້ຍັງຄ້າງປີກ່ອນ: 2023 (50,000 kip) · 2024 …"), with each year a link
+that re-opens the lookup for that year — so the officer sees the arrears before
+taking money for a later year. Nothing is blocked: an officer can still collect any
+year (arrears get waived, disputed, or paid by a relative).
+
+## 4. Tab: All payments
 
 Issuing a slip asks the API for a payment for that obligation + tax year. If an
 `ISSUED` slip for the same obligation and year is already open, the API returns

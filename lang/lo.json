@@ -802,5 +802,8 @@
   "Reset (test)": "ຣີເຊັດ (ທົດສອບ)",
   "Reset this payment for testing? The parcel becomes unpaid again; the payment and its receipt stay as a rejected record.": "ຣີເຊັດການຊໍາລະນີ້ເພື່ອທົດສອບບໍ? ຕອນດິນຈະກັບໄປເປັນ ຍັງບໍ່ຈ່າຍ; ການຊໍາລະ ແລະ ໃບຮັບເງິນ ຈະຄົງຢູ່ເປັນບັນທຶກທີ່ຖືກປະຕິເສດ.",
   "Payment reset — the parcel is unpaid again.": "ຣີເຊັດແລ້ວ — ຕອນດິນກັບໄປເປັນ ຍັງບໍ່ຈ່າຍ.",
-  "Cancel slip": "ຍົກເລີກໃບຊໍາລະ"
+  "Cancel slip": "ຍົກເລີກໃບຊໍາລະ",
+  "This parcel still owes earlier years:": "ຕອນດິນນີ້ຍັງຄ້າງປີກ່ອນ:",
+  "for {year} only": "ສະເພາະປີ {year}",
+  "all years": "ທຸກປີ"
 }
