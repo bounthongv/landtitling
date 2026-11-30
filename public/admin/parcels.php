@@ -46,6 +46,7 @@ $parcel_no   = $_GET['parcel_no'] ?? '';
 $map_ref_no  = trim((string)($_GET['map_ref_no'] ?? ''));
 $title_no    = trim((string)($_GET['title_no'] ?? ''));
 $status      = $_GET['status'] ?? '';
+$curYear     = (int)date('Y');
 
 $q = [];
 if ($district_id)  { $q['district_id'] = $district_id; }
@@ -135,6 +136,21 @@ $roadMap = [
     'alley'     => 'ທາງສາຍແຍກ',
     'none'      => 'ທາງດັງເດີມ / ບໍ່ມີທາງ',
 ];
+
+// Derived current-year tax state from the API (obligation + live slip), not stored on
+// the parcel. `pill` reuses the existing status colours in style.php.
+$taxMeta = [
+    'not_assessed' => ['label' => t('Not assessed'), 'pill' => 'draft'],
+    'unpaid'       => ['label' => t('Unpaid'),       'pill' => 'unpaid'],
+    'partial'      => ['label' => t('Partial'),      'pill' => 'partial'],
+    'issued'       => ['label' => t('Slip issued'),  'pill' => 'issued'],
+    'submitted'    => ['label' => t('Awaiting proof'), 'pill' => 'submitted'],
+    'paid'         => ['label' => t('Paid'),         'pill' => 'paid'],
+    'overpaid'     => ['label' => t('Overpaid'),     'pill' => 'overpaid'],
+    'waived'       => ['label' => t('Waived'),       'pill' => 'waived'],
+    'refunded'     => ['label' => t('Refunded'),     'pill' => 'refunded'],
+    'disputed'     => ['label' => t('Disputed'),     'pill' => 'disputed'],
+];
 ?>
 <!DOCTYPE html>
 <html lang="<?= i18n_current() ?>">
@@ -219,6 +235,7 @@ $roadMap = [
           <th><?= te('Rate') ?></th>
           <th><?= te('Tax') ?></th>
           <th><?= te('Status') ?></th>
+          <th><?= te('Tax status') ?> (<?= $curYear ?>)</th>
           <th><?= te('Updated') ?></th>
           <?php if ($canEdit || $canDelete): ?><th></th><?php endif; ?>
         </tr>
@@ -237,6 +254,13 @@ $roadMap = [
           <td><?= $p['_rate_per_sqm'] > 0 ? number_format((float)$p['_rate_per_sqm'], 0) . ' ກີບ' : '—' ?></td>
           <td><?= $p['_tax_amount'] > 0 ? number_format((float)$p['_tax_amount'], 0) . ' ກີບ' : '—' ?></td>
           <td><span class="pill pill-<?= e($p['status']) ?>"><?= e(t(ucfirst($p['status']))) ?></span></td>
+          <td>
+            <?php $ts = $p['tax_status'] ?? 'not_assessed'; $tm = $taxMeta[$ts] ?? $taxMeta['not_assessed']; ?>
+            <span class="pill pill-<?= e($tm['pill']) ?>"><?= e($tm['label']) ?></span>
+            <?php if (!empty($p['arrears_years'])): ?>
+              <div style="margin-top:4px;"><span class="pill pill-rej"><?= te('Arrears') ?>: <?= (int)$p['arrears_years'] ?></span></div>
+            <?php endif; ?>
+          </td>
           <td><?= e($p['updated_at'] ?? $p['created_at']) ?></td>
           <?php if ($canEdit || $canDelete): ?>
           <td style="white-space:nowrap;">

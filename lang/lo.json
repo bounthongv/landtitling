@@ -813,5 +813,13 @@
   "-- all years --": "-- ທຸກປີ --",
   "Collect this year": "ເກັບປີນີ້",
   "Not assessed:": "ຍັງບໍ່ໄດ້ຄິດໄລ່:",
-  "Total outstanding: {amt} kip": "ລວມຄ້າງຊໍາລະ: {amt} ກີບ"
+  "Total outstanding: {amt} kip": "ລວມຄ້າງຊໍາລະ: {amt} ກີບ",
+  "Tax status": "ສະຖານະພາສີ",
+  "Not assessed": "ຍັງບໍ່ໄດ້ຄິດໄລ່",
+  "Unpaid": "ຍັງບໍ່ຈ່າຍ",
+  "Slip issued": "ອອກໃບຊຳລະແລ້ວ",
+  "Waived": "ຍົກເວັ້ນແລ້ວ",
+  "Refunded": "ຄືນເງິນແລ້ວ",
+  "Disputed": "ມີຂໍ້ຂັດແຍ່ງ",
+  "Arrears": "ໜີ້ຄ້າງ"
 }

@@ -140,13 +140,23 @@ if ($method === 'GET') {
     $countStmt->execute($params);
     $total = (int)$countStmt->fetchColumn();
 
+    // Current-year tax status is derived on read (fee_obligations + payments), never
+    // stored on the parcel: one parcel has a different status every fee year, and a
+    // cached column would drift the moment a slip is cancelled or a payment is reset.
+    $curYear = (int)date('Y');
+
     // pr.name_lo AS province overrides the free-text parcels.province column with the
     // authoritative province name (same source as the filter dropdown), so the UI
     // never mixes English/Lao spellings of the same province.
+    // Placeholder names are distinct because PDO::ATTR_EMULATE_PREPARES is false: the
+    // same logical year must not be bound under one name more than once per statement.
     $stmt = $pdo->prepare("SELECT p.*, d.name_lo AS district_name, v.name_lo AS village_name,
             pr.name_lo AS province,
-            (SELECT COUNT(*) FROM payments pm
-             WHERE pm.parcel_id = p.id AND pm.status IN ('ISSUED','SUBMITTED','PAID')) AS payment_count,
+            obl.status AS obligation_status,
+            pay.payment_count, pay.pay_submitted, pay.pay_issued,
+            (SELECT COUNT(*) FROM fee_obligations ao
+             WHERE ao.parcel_id = p.id AND ao.fee_year < :cur_year_arr
+               AND ao.status IN ('UNPAID','PARTIAL')) AS arrears_years,
             (SELECT string_agg(o.full_name, ', ' ORDER BY CASE WHEN po.role = 'owner' THEN 0 ELSE 1 END, o.full_name)
              FROM parcel_owners po JOIN owners o ON o.id = po.owner_id
              WHERE po.parcel_id = p.id) AS owners_names
@@ -154,10 +164,23 @@ if ($method === 'GET') {
         JOIN districts d ON d.id = p.district_id
         JOIN villages v ON v.id = p.village_id
         LEFT JOIN provinces pr ON pr.id = d.province_id
+        LEFT JOIN fee_obligations obl ON obl.parcel_id = p.id AND obl.fee_year = :cur_year
+        LEFT JOIN LATERAL (
+            SELECT COUNT(*) FILTER (WHERE pm.status IN ('ISSUED','SUBMITTED','PAID')) AS payment_count,
+                   COUNT(*) FILTER (WHERE pm.fee_year = :cur_year_sub AND pm.status = 'SUBMITTED') AS pay_submitted,
+                   COUNT(*) FILTER (WHERE pm.fee_year = :cur_year_iss AND pm.status = 'ISSUED') AS pay_issued
+            FROM payments pm
+            WHERE pm.parcel_id = p.id
+        ) pay ON TRUE
         $whereSql
         ORDER BY p.updated_at DESC NULLS LAST, p.created_at DESC
         LIMIT $limit");
-    $stmt->execute($params);
+    $listParams = $params;
+    $listParams[':cur_year']     = $curYear;
+    $listParams[':cur_year_sub'] = $curYear;
+    $listParams[':cur_year_iss'] = $curYear;
+    $listParams[':cur_year_arr'] = $curYear;
+    $stmt->execute($listParams);
     $parcels = $stmt->fetchAll();
 
     // Opt-in owner detail (id / phone / national ID) for the counter search list.
@@ -172,6 +195,28 @@ if ($method === 'GET') {
         foreach ($parcels as &$p) { $p['owners'] = $byParcel[(int)$p['id']] ?? []; }
         unset($p);
     }
+
+    // Derive the display state for the current fee year. Money states are read from the
+    // obligation; a live slip only changes the label before the obligation settles.
+    foreach ($parcels as &$p) {
+        $os  = $p['obligation_status'] ?? null;
+        $sub = (int)($p['pay_submitted'] ?? 0);
+        $iss = (int)($p['pay_issued'] ?? 0);
+        if ($os === 'PAID')          { $code = 'paid'; }
+        elseif ($os === 'OVERPAID')  { $code = 'overpaid'; }
+        elseif ($os === 'WAIVED')    { $code = 'waived'; }
+        elseif ($os === 'REFUNDED')  { $code = 'refunded'; }
+        elseif ($os === 'DISPUTED')  { $code = 'disputed'; }
+        elseif ($sub > 0)            { $code = 'submitted'; }
+        elseif ($iss > 0)            { $code = 'issued'; }
+        elseif ($os === 'PARTIAL')   { $code = 'partial'; }
+        elseif ($os === 'UNPAID')    { $code = 'unpaid'; }
+        else                         { $code = 'not_assessed'; }
+        $p['tax_status']    = $code;
+        $p['tax_year']      = $curYear;
+        $p['arrears_years'] = (int)($p['arrears_years'] ?? 0);
+    }
+    unset($p);
 
     json_ok(['parcels' => $parcels, 'count' => count($parcels), 'total' => $total], 200);
 }
