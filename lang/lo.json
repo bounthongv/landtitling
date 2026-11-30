@@ -809,5 +809,9 @@
   "this year": "ປີນີ້",
   "past year": "ປີຜ່ານມາ",
   "billed automatically": "ລະບົບຄິດໄລ່ໃຫ້ອັດຕະໂນມາດ",
-  "generate manually": "ຕ້ອງກົດຄິດໄລ່ເອງ"
+  "generate manually": "ຕ້ອງກົດຄິດໄລ່ເອງ",
+  "-- all years --": "-- ທຸກປີ --",
+  "Collect this year": "ເກັບປີນີ້",
+  "Not assessed:": "ຍັງບໍ່ໄດ້ຄິດໄລ່:",
+  "Total outstanding: {amt} kip": "ລວມຄ້າງຊໍາລະ: {amt} ກີບ"
 }

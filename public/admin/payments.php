@@ -380,6 +380,8 @@ function render_payment_card(array $p, string $base): void
               <?php foreach ($counterYears as $y): ?>
               <option value="<?= (int)$y ?>" <?= (int)$y === (int)date('Y') ? 'selected' : '' ?>><?= (int)$y ?></option>
               <?php endforeach; ?>
+              <?php // "All years": one lookup showing every assessed year of the parcel. ?>
+              <option value="all"><?= te('-- all years --') ?></option>
             </select>
           </div>
           <div class="form-group"><label>&nbsp;</label><button id="counter-verify" class="btn btn-gold" type="button"><?= te('Search parcel') ?></button></div>
@@ -701,6 +703,17 @@ var ADMIN_TOKEN = <?= json_encode($_SESSION['admin_token'] ?? '') ?>;
     colOwner: <?= json_encode(t('Owner')) ?>,
     colVillage:<?= json_encode(t('Village')) ?>,
     colArea:  <?= json_encode(t('Area')) ?>,
+    colYear:  <?= json_encode(t('Tax year')) ?>,
+    colStatus:<?= json_encode(t('Status')) ?>,
+    colDue:   <?= json_encode(t('Due date')) ?>,
+    colDueAmt:<?= json_encode(t('Amount due')) ?>,
+    colPaid:  <?= json_encode(t('Paid')) ?>,
+    colOut:   <?= json_encode(t('Outstanding')) ?>,
+    parcelNoLabel: <?= json_encode(t('Parcel no')) ?>,
+    noObligations: <?= json_encode(t('No obligations yet.')) ?>,
+    collectBtn: <?= json_encode(t('Collect this year')) ?>,
+    notAssessed: <?= json_encode(t('Not assessed:')) ?>,
+    totalOut: <?= json_encode(t('Total outstanding: {amt} kip')) ?>,
     status: { <?php foreach (['UNPAID', 'PARTIAL', 'PAID', 'OVERPAID', 'WAIVED'] as $s) { echo json_encode($s) . ': ' . json_encode(t($s)) . ', '; } ?> }
   };
   var parcelInput = document.getElementById('counter-parcel');
@@ -850,8 +863,82 @@ var ADMIN_TOKEN = <?= json_encode($_SESSION['admin_token'] ?? '') ?>;
   }
 
   // Price one parcel and open step 2 — same rules however it was selected.
+  // "All years" (counter tab): list every assessed year of the parcel in one
+  // table — amount due, paid and still outstanding per year — instead of making
+  // the officer re-search the parcel once per year. Unpaid rows and past years
+  // nobody has billed yet each link straight to Step 2 for that year.
+  function openParcelHistory(parcelId, parcelNo) {
+    resetRecord();
+    if (parcelIdInput) { parcelIdInput.value = parcelId; }
+    showVerify('<b>' + esc(MSG.loading) + '</b>', 'warn');
+    var hdr = { 'Authorization': 'Bearer ' + ADMIN_TOKEN };
+    Promise.all([
+      fetch(API_BASE + '/fee_obligations.php?parcel_id=' + encodeURIComponent(parcelId), { headers: hdr })
+        .then(function(r) { return r.json(); }),
+      fetch(API_BASE + '/fee_years.php', { headers: hdr })
+        .then(function(r) { return r.json(); })
+        .catch(function() { return { ok: false }; })
+    ]).then(function(res) {
+      if (!res[0] || !res[0].ok) { showVerify(esc(MSG.notfound), 'err'); return; }
+      var rows = (res[0].data && res[0].data.obligations) || [];
+      var feeYears = ((res[1] && res[1].data && res[1].data.years) || []).map(function(y) { return Number(y.year); });
+      var p = rows[0] || {};
+      var html = '<b>' + esc(MSG.parcelNoLabel) + ' ' + esc(parcelNo || p.parcel_no || '') + '</b>';
+      if (p.village_name) { html += ' · ' + esc(p.village_name) + (p.district_name ? ', ' + esc(p.district_name) : ''); }
+      var assessed = {}, missing = [], totalOut = 0;
+      html += '<table style="margin-top:8px;"><thead><tr>';
+      html += '<th>' + esc(MSG.colYear) + '</th><th>' + esc(MSG.colStatus) + '</th><th>' + esc(MSG.colDue) + '</th>';
+      html += '<th>' + esc(MSG.colDueAmt) + '</th><th>' + esc(MSG.colPaid) + '</th><th>' + esc(MSG.colOut) + '</th><th></th>';
+      html += '</tr></thead><tbody>';
+      for (var i = 0; i < rows.length; i++) {
+        var o = rows[i], out = Number(o.outstanding) || 0;
+        assessed[Number(o.fee_year)] = 1;
+        totalOut += out;
+        html += '<tr><td>' + Number(o.fee_year) + '</td>';
+        html += '<td>' + esc(MSG.status[o.status] || o.status) + '</td>';
+        html += '<td>' + esc(String(o.due_date || '').slice(0, 10)) + '</td>';
+        html += '<td>' + fmtKip(o.amount_due) + '</td><td>' + fmtKip(o.amount_paid) + '</td><td>' + fmtKip(out) + '</td>';
+        html += '<td>' + (out > 0
+          ? '<button type="button" class="btn btn-gold btn-sm" data-collect-year="' + Number(o.fee_year) + '">' + esc(MSG.collectBtn) + '</button>'
+          : '') + '</td></tr>';
+      }
+      html += '</tbody></table>';
+      html += rows.length
+        ? '<p style="margin:8px 0 0;"><b>' + esc(fillText(MSG.totalOut, { amt: fmtKip(totalOut) })) + '</b></p>'
+        : '<p style="margin:8px 0 0;">' + esc(MSG.noObligations) + '</p>';
+      // Past fee years with nothing raised yet (typical arrears): one click assesses them.
+      var curYear = new Date().getFullYear();
+      for (var k = 0; k < feeYears.length; k++) {
+        if (!assessed[feeYears[k]] && feeYears[k] <= curYear) { missing.push(feeYears[k]); }
+      }
+      if (missing.length) {
+        missing.sort();
+        var links = [];
+        for (var m = 0; m < missing.length; m++) {
+          links.push('<a href="#" data-assess-year="' + missing[m] + '">' + missing[m] + '</a>');
+        }
+        html += '<p style="margin:6px 0 0; font-size:13px;">' + esc(MSG.notAssessed) + ' ' + links.join(' · ') + '</p>';
+      }
+      verifyRes.innerHTML = html;
+      verifyRes.style.display = 'block';
+      var btns = verifyRes.querySelectorAll('button[data-collect-year]');
+      for (var b = 0; b < btns.length; b++) {
+        btns[b].onclick = function() { yearSel.value = this.getAttribute('data-collect-year'); openFee(parcelId, parcelNo); };
+      }
+      var as = verifyRes.querySelectorAll('a[data-assess-year]');
+      for (var a2 = 0; a2 < as.length; a2++) {
+        as[a2].onclick = function(ev) {
+          ev.preventDefault();
+          yearSel.value = this.getAttribute('data-assess-year');
+          openFee(parcelId, parcelNo);
+        };
+      }
+    }).catch(function() { showVerify(esc(MSG.searchFailed), 'err'); });
+  }
+
   function openFee(parcelId, parcelNo) {
     var yr = yearSel.value;
+    if (yr === 'all') { openParcelHistory(parcelId, parcelNo); return; }
     resetRecord();
     if (parcelIdInput) { parcelIdInput.value = parcelId; }
     showVerify('<b>' + esc(MSG.loading) + '</b>', 'warn');

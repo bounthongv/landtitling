@@ -181,6 +181,15 @@ above. It now carries a **Tax year** column and a year filter (`log_year`), and 
 subtitle says "all years" / "for 2026 only", so a paid 2026 receipt can no longer be
 mistaken for a 2023 payment.
 
+**"-- all years --" lookup.** The Tax year select on Step 1 takes an `-- all years --`
+option. It shows the parcel's whole position in one table — one row per assessed
+year with due date, amount due, paid and still outstanding, plus a total — instead
+of re-searching year by year. Each still-unpaid year carries a **Collect this year**
+button that opens Step 2 for that year, and past years nobody has assessed yet are
+listed as **Not assessed: 2016 · 2017 · …** links that do the same (assessing the
+year on the spot). Offered on the counter tab only: the parcel detail page
+(`parcel.php`) already shows the full year list.
+
 Step 2 also warns when the parcel still owes **earlier** years
 ("ຕອນດິນນີ້ຍັງຄ້າງປີກ່ອນ: 2023 (50,000 kip) · 2024 …"), with each year a link
 that re-opens the lookup for that year — so the officer sees the arrears before
