@@ -135,6 +135,34 @@ if ($method === 'POST' && !isset($_GET['id'])) {
         if (!$bk->fetch()) { json_error('Unknown or inactive bank', 400, 'invalid_bank'); }
     }
 
+    // One open slip per obligation+year. Asking for a slip again — a citizen
+    // tapping "pay" twice, or an officer re-issuing the same bill — reuses the
+    // ISSUED payment that is already outstanding instead of stacking another
+    // row on the ledger (parcel 6 collected six identical slips that way). The
+    // amount and QR are refreshed, so the reference the citizen already holds
+    // still matches what is owed today.
+    if (!$settle) {
+        $dup = $pdo->prepare("SELECT id FROM payments
+            WHERE obligation_id = :oid AND fee_year = :fy AND status = 'ISSUED'
+            ORDER BY id DESC LIMIT 1");
+        $dup->execute([':oid' => $obligationId, ':fy' => (int)$ob['fee_year']]);
+        $existingId = (int)($dup->fetchColumn() ?: 0);
+        if ($existingId > 0) {
+            $pdo->prepare("UPDATE payments SET amount = :amt, slip_qr = :qr, method = :m, bank_ref = :bref
+                WHERE id = :id")
+                ->execute([':amt' => $amount, ':qr' => $qr, ':m' => $method_, ':bref' => $chequeNo, ':id' => $existingId]);
+            $refRow = $pdo->prepare("SELECT reference_no FROM payments WHERE id = :id");
+            $refRow->execute([':id' => $existingId]);
+            $reusedRef = (string)$refRow->fetchColumn();
+            fee_audit($pdo, $me['sub'] ?? null, 'payment_issue', 'payment', $existingId, [
+                'obligation_id' => $obligationId, 'amount' => $amount, 'reference_no' => $reusedRef,
+                'method' => $method_, 'reused' => true,
+            ]);
+            json_ok(['id' => $existingId, 'reference_no' => $reusedRef, 'amount' => $amount,
+                'slip_qr' => $qr, 'status' => 'ISSUED', 'due_date' => $ob['due_date'], 'reused' => true]);
+        }
+    }
+
     $st = $pdo->prepare("INSERT INTO payments
         (obligation_id, parcel_id, fee_year, payer_owner_id, method, amount, reference_no, slip_qr, status,
          paid_at, verified_by, verify_method, verify_note, bank_ref, bank_code)

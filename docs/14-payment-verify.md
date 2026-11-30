@@ -169,6 +169,20 @@ never reloads during verify/reject — smooth batch processing.
 statement matching (Paid, verify method = auto_statement), shown in a
 table for transparency. Nothing to do; a receipt can still be printed.
 
+## 3a. One open slip per parcel and year
+
+Issuing a slip asks the API for a payment for that obligation + tax year. If an
+`ISSUED` slip for the same obligation and year is already open, the API returns
+**that** slip (`reused: true`) with its amount and QR refreshed to what is owed
+today, instead of creating a second one. That keeps the ledger readable: before
+this rule six "pay" attempts on the same parcel left six identical slips.
+
+`ISSUED` means the slip was printed and nobody paid it. If a slip is stale (the
+citizen never paid, a test attempt, a wrong amount), open the payment and press
+**ຍົກເລີກໃບຊໍາລະ / Cancel slip** (the Reject button on an `ISSUED` row) — it
+closes the slip and the amount is re-derived for the next one. `SUBMITTED` rows
+keep the plain **Reject** label, because there the citizen already uploaded proof.
+
 ## 4. Tab: All payments
 
 - **Status cards**: Issued (to verify) / Submitted (with proof) / Paid /

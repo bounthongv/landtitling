@@ -293,7 +293,7 @@ function render_payment_card(array $p, string $base): void
                   <?= te('Reason') ?>
                   <input name="reason" placeholder="<?= te('optional') ?>" style="width:140px;">
                 </label>
-                <button class="btn btn-red btn-sm" type="submit"><?= te('Reject') ?></button>
+                <button class="btn btn-red btn-sm" type="submit"><?= te($p['status'] === 'ISSUED' ? 'Cancel slip' : 'Reject') ?></button>
               </form>
             <?php endif; ?>
             <?php if ($p['status'] === 'PAID' && $can_reset): ?>
