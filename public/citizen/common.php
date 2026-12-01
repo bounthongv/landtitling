@@ -91,3 +91,16 @@ function citizen_api_upload($path, $tmpPath, $fileName, $mime, $token = null, $f
 
 /** kip formatting. */
 function kip($v) { return number_format((float)$v, 0) . ' ກີບ'; }
+
+/** Lao label for a payment status pill (same wording as the Flutter app). */
+function citizen_payment_status($status) {
+    $map = [
+        'ISSUED'    => 'ລໍຖ້າຊຳລະ',
+        'SUBMITTED' => 'ສົ່ງຫຼັກຖານແລ້ວ',
+        'PAID'      => 'ຈ່າຍແລ້ວ',
+        'REJECTED'  => 'ປະຕິເສດ',
+        'REFUNDED'  => 'ຄືນເງິນແລ້ວ',
+    ];
+    $key = strtoupper((string)$status);
+    return $map[$key] ?? (string)$status;
+}

@@ -356,3 +356,13 @@ function payment_method_label(string $method): string
     ];
     return t($labels[strtolower($method)] ?? ucfirst($method));
 }
+
+/**
+ * English source key for a payment status pill. ISSUED is shown as
+ * "Awaiting payment" everywhere (admin, counter, citizen app) so the wording
+ * matches the citizen app's statusIssued label; the rest keep their code keys.
+ */
+function payment_status_label(string $status): string
+{
+    return strtoupper($status) === 'ISSUED' ? 'Awaiting payment' : strtoupper($status);
+}

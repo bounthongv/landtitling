@@ -212,9 +212,9 @@ keep the plain **Reject** label, because there the citizen already uploaded proo
 
 ## 4. Tab: All payments
 
-- **Status cards**: Issued (to verify) / Submitted (with proof) / Paid /
+- **Status cards**: Awaiting payment / Submitted (with proof) / Paid /
   Rejected — across all channels and methods.
-- **Filters**: Status (ອອກພັນທະແລ້ວ / ສົ່ງຫຼັກຖານແລ້ວ / ຈ່າຍແລ້ວ /
+- **Filters**: Status (ລໍຖ້າຊຳລະ / ສົ່ງຫຼັກຖານແລ້ວ / ຈ່າຍແລ້ວ /
   ປະຕິເສດແລ້ວ / ຄືນເງິນແລ້ວ), Method, Tax year.
 - **The ledger** — one card per payment: reference no (LFE-…), parcel,
   year, district/village, area, amount, method, payer, obligation status,

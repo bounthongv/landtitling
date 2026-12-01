@@ -9,7 +9,7 @@ $err = citizen_error($d);
 ?>
 <div class="card">
   <h2>ການຊຳລະຂອງຂ້າຮ່າງ</h2>
-  <p class="sub">Track your land fee payments: ISSUED → SUBMITTED (proof sent) → PAID / REJECTED.</p>
+  <p class="sub">Track your land fee payments: Awaiting payment → Submitted (proof sent) → Paid / Rejected.</p>
 
   <?php if ($err): ?><div class="alert err"><?= e($err) ?></div><?php endif; ?>
 
@@ -31,7 +31,7 @@ $err = citizen_error($d);
               </div>
             </div>
             <div style="text-align:right;">
-              <span class="pill pill-<?= e($pill) ?>"><?= e($p['status']) ?></span>
+              <span class="pill pill-<?= e($pill) ?>"><?= e(citizen_payment_status($p['status'])) ?></span>
             </div>
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center; padding-top:8px;">

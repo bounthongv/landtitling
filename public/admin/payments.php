@@ -272,7 +272,7 @@ function render_payment_card(array $p, string $base): void
             <?php endif; ?></p>
           </div>
           <div class="pay-actions">
-            <span class="pill pill-<?= e(strtolower($p['status'])) ?>"><?= e(t($p['status'])) ?></span>
+            <span class="pill pill-<?= e(strtolower($p['status'])) ?>"><?= e(t(payment_status_label($p['status']))) ?></span>
             <?php if ($p['status'] === 'ISSUED' && in_array($p['method'], ['bank_transfer', 'mobile'], true) && empty($p['slip_path']) && empty($p['bank_ref'])): ?>
               <span class="pill pill-warn" style="background:#fdecea; border:1px solid #c62828; color:#b71c1c;"><?= te('Awaiting proof') ?></span>
             <?php endif; ?>
@@ -502,7 +502,7 @@ function render_payment_card(array $p, string $base): void
           <h2><?= te('Awaiting proof — contact these citizens') ?></h2>
           <ul style="margin:6px 0 0 18px;">
             <?php foreach ($awaitingProof as $p): ?>
-            <li><b><?= e($p['reference_no']) ?></b> — <?= e($p['parcel_no']) ?> (<?= e($p['payer_name'] ?: t('no owner recorded')) ?>), <?= te('issued') ?> <?= e(substr((string)$p['created_at'], 0, 10)) ?></li>
+            <li><b><?= e($p['reference_no']) ?></b> — <?= e($p['parcel_no']) ?> (<?= e($p['payer_name'] ?: t('no owner recorded')) ?>), <?= te('Issued on') ?> <?= e(substr((string)$p['created_at'], 0, 10)) ?></li>
             <?php endforeach; ?>
           </ul>
         </div>
@@ -521,7 +521,7 @@ function render_payment_card(array $p, string $base): void
           <div class="pay-split">
             <div>
               <b style="font-size:16px;"><?= e($p['reference_no']) ?></b>
-              <span class="pill pill-<?= e(strtolower($p['status'])) ?>" style="margin-left:8px;"><?= e(t($p['status'])) ?></span>
+              <span class="pill pill-<?= e(strtolower($p['status'])) ?>" style="margin-left:8px;"><?= e(t(payment_status_label($p['status']))) ?></span>
               <?php if ($p['status'] === 'ISSUED' && empty($p['slip_path']) && empty($p['bank_ref'])): ?>
                 <span class="pill pill-warn awaiting-badge" style="background:#fdecea; border:1px solid #c62828; color:#b71c1c; margin-left:4px;"><?= te('Awaiting proof') ?></span>
               <?php endif; ?>
@@ -566,7 +566,7 @@ function render_payment_card(array $p, string $base): void
                   <?= te('Reject') ?>
                 </button>
               <?php else: ?>
-                <span class="pill pill-<?= e(strtolower($p['status'])) ?>"><?= e(t($p['status'])) ?></span>
+                <span class="pill pill-<?= e(strtolower($p['status'])) ?>"><?= e(t(payment_status_label($p['status']))) ?></span>
               <?php endif; ?>
             </div>
           </div>
@@ -608,7 +608,7 @@ function render_payment_card(array $p, string $base): void
     <?php else: ?>
       <!-- ================= ALL PAYMENTS ================= -->
       <div class="cards">
-        <div class="card"><h3><?= te('Issued (to verify)') ?></h3><p class="num"><?= (int)$countIssued ?></p></div>
+        <div class="card"><h3><?= te('Awaiting payment') ?></h3><p class="num"><?= (int)$countIssued ?></p></div>
         <div class="card"><h3><?= te('Submitted (with proof)') ?></h3><p class="num"><?= (int)$countSubmitted ?></p></div>
         <div class="card"><h3><?= te('Paid') ?></h3><p class="num"><?= (int)$countPaid ?></p></div>
         <div class="card"><h3><?= te('Rejected') ?></h3><p class="num"><?= (int)$countRej ?></p></div>
@@ -620,7 +620,7 @@ function render_payment_card(array $p, string $base): void
           <div class="form-group"><label><?= te('Status') ?></label>
             <select name="status">
               <?php foreach (['ISSUED','SUBMITTED','PAID','REJECTED','REFUNDED'] as $s): ?>
-              <option value="<?= $s ?>" <?= $status === $s ? 'selected' : '' ?>><?= e(t($s)) ?></option>
+              <option value="<?= $s ?>" <?= $status === $s ? 'selected' : '' ?>><?= e(t(payment_status_label($s))) ?></option>
               <?php endforeach; ?>
             </select>
           </div>
@@ -714,7 +714,7 @@ var ADMIN_TOKEN = <?= json_encode($_SESSION['admin_token'] ?? '') ?>;
     collectBtn: <?= json_encode(t('Collect this year')) ?>,
     notAssessed: <?= json_encode(t('Not assessed:')) ?>,
     totalOut: <?= json_encode(t('Total outstanding: {amt} kip')) ?>,
-    status: { <?php foreach (['UNPAID', 'PARTIAL', 'PAID', 'OVERPAID', 'WAIVED'] as $s) { echo json_encode($s) . ': ' . json_encode(t($s)) . ', '; } ?> }
+    status: { <?php foreach (['UNPAID', 'PARTIAL', 'PAID', 'OVERPAID', 'WAIVED'] as $s) { echo json_encode($s) . ': ' . json_encode(t(payment_status_label($s))) . ', '; } ?> }
   };
   var parcelInput = document.getElementById('counter-parcel');
   var sheetInput = document.getElementById('counter-sheet');

@@ -146,7 +146,7 @@ $taxMeta = [
     'not_assessed' => ['label' => t('Not assessed'), 'pill' => 'draft'],
     'unpaid'       => ['label' => t('Unpaid'),       'pill' => 'unpaid'],
     'partial'      => ['label' => t('Partial'),      'pill' => 'partial'],
-    'issued'       => ['label' => t('Slip issued'),  'pill' => 'issued'],
+    'issued'       => ['label' => t('Awaiting payment'), 'pill' => 'issued'],
     'submitted'    => ['label' => t('Awaiting proof'), 'pill' => 'submitted'],
     'paid'         => ['label' => t('Paid'),         'pill' => 'paid'],
     'overpaid'     => ['label' => t('Overpaid'),     'pill' => 'overpaid'],

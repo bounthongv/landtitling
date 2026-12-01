@@ -181,7 +181,7 @@ addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); windo
         <?php foreach (['ISSUED', 'SUBMITTED', 'PAID', 'REJECTED'] as $s): ?>
         <?php $r = $receipts[$s] ?? ['count' => 0, 'amount_kip' => 0]; ?>
         <a class="pc" href="<?= e($payBase) ?>&status=<?= $s ?><?= $yearQs ?>">
-          <span class="pill pill-<?= strtolower($s) ?>"><?= te($s) ?></span>
+          <span class="pill pill-<?= strtolower($s) ?>"><?= te(payment_status_label($s)) ?></span>
           <span class="n"><?= (int)($r['count'] ?? 0) ?></span>
           <span class="hint"><?= mon_kip($r['amount_kip'] ?? 0) ?> <?= te('kip') ?></span>
         </a>

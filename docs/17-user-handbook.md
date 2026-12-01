@@ -703,7 +703,7 @@ If the camera will not open, the phone has not granted permission:
 
 | Status | Lao | Meaning | Is it done? |
 |---|---|---|---|
-| Issued | ລໍຖ້າຊໍາລະ | slip issued, nothing received | no — pay, then upload the receipt |
+| Awaiting payment | ລໍຖ້າຊຳລະ | slip issued, nothing received | no — pay, then upload the receipt |
 | Submitted | ສົ່ງຫຼັກຖານແລ້ວ | receipt uploaded, waiting for an officer | no — the office must verify |
 | Paid | ຊໍາລະແລ້ວ | verified by an officer | **yes** |
 | Rejected | ຖືກປະຕິເສດ | the office could not accept it | no — read the reason, pay again |

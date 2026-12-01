@@ -74,7 +74,7 @@ $canUpload = !in_array($payment['status'] ?? '', ['PAID', 'REJECTED', 'REFUNDED'
     <?php else: ?>
       <div class="card">
         <div style="text-align:center;padding:6px 0 12px;">
-          <span class="pill pill-<?= e($pill) ?>"><?= e($payment['status']) ?></span>
+          <span class="pill pill-<?= e($pill) ?>"><?= e(citizen_payment_status($payment['status'])) ?></span>
         </div>
 
         <table class="slip-table">
@@ -102,20 +102,20 @@ $canUpload = !in_array($payment['status'] ?? '', ['PAID', 'REJECTED', 'REFUNDED'
         <h3>Tracking</h3>
         <ul class="list">
           <li>
-            <span class="pill pill-<?= e($pill) ?>"><?= e($payment['status']) ?></span>
+            <span class="pill pill-<?= e($pill) ?>"><?= e(citizen_payment_status($payment['status'])) ?></span>
             <span class="name">Slip created</span>
             <span style="color:var(--muted);font-size:12px;"><?= e($payment['created_at'] ?? '') ?></span>
           </li>
           <?php if (($payment['status'] ?? '') === 'SUBMITTED'): ?>
           <li>
-            <span class="pill pill-pending">SUBMITTED</span>
+            <span class="pill pill-pending"><?= e(citizen_payment_status('SUBMITTED')) ?></span>
             <span class="name">Proof sent to the district — waiting for an officer</span>
             <span></span>
           </li>
           <?php endif; ?>
           <?php if (!empty($payment['paid_at'])): ?>
           <li>
-            <span class="pill pill-paid">PAID</span>
+            <span class="pill pill-paid"><?= e(citizen_payment_status('PAID')) ?></span>
             <span class="name">Payment recorded</span>
             <span style="color:var(--muted);font-size:12px;"><?= e($payment['paid_at']) ?></span>
           </li>
