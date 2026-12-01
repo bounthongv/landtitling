@@ -270,7 +270,7 @@ $taxMeta = [
                 <?php if (!empty($user['is_super'])): ?>
                   <a class="btn btn-sm" href="<?= e($base . '/parcel.php?id=' . (int)$p['id']) ?>"
                      style="background:#5b6472; color:#fff; border:1px solid #454d59;"
-                     title="<?= te('A fee slip has already been issued for this parcel, so it cannot be edited.') ?>"><?= te('View') ?></a>
+                     title="<?= te('A fee slip has already been issued for this parcel, so it cannot be edited.') ?>"><?= te('Edit') ?></a>
                 <?php else: ?>
                   <button class="btn btn-sm" type="button" style="background:#5b6472; color:#fff; cursor:help; border:1px solid #454d59;"
                           title="<?= te('A fee slip has already been issued for this parcel, so it cannot be edited.') ?>"
@@ -304,8 +304,9 @@ $taxMeta = [
 <script>
 // A locked Edit button is clickable but muted; clicking explains why in a modal with a
 // single Close action, because a disabled button gives no feedback and the officer UI is
-// used on phones where a hover tooltip is unreachable. Super admins get a direct View
-// link instead (rendered server-side), so the modal is never shown to them.
+// used on phones where a hover tooltip is unreachable. Super admins get a direct Edit
+// link to the read-only parcel page instead (rendered server-side), so the modal is
+// never shown to them.
 function showEditLock(btn) {
   document.getElementById('edit-lock-reason').textContent = btn.getAttribute('data-reason') || '';
   document.getElementById('edit-lock-modal').classList.add('show');
