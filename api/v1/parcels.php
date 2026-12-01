@@ -12,6 +12,23 @@ $me = require_auth(['citizen', 'officer', 'admin', 'manager']);
 $staff = $me['role'] !== 'citizen';
 $scope = staff_scope($me);
 
+/**
+ * Registry "tax status" for one fee year. Money states come from the obligation;
+ * a live slip only relabels the state before the obligation settles.
+ */
+function parcel_tax_status_code(?string $obligationStatus, int $submitted, int $issued): string {
+    if ($obligationStatus === 'PAID')     { return 'paid'; }
+    if ($obligationStatus === 'OVERPAID') { return 'overpaid'; }
+    if ($obligationStatus === 'WAIVED')   { return 'waived'; }
+    if ($obligationStatus === 'REFUNDED') { return 'refunded'; }
+    if ($obligationStatus === 'DISPUTED') { return 'disputed'; }
+    if ($submitted > 0)                   { return 'submitted'; }
+    if ($issued > 0)                      { return 'issued'; }
+    if ($obligationStatus === 'PARTIAL')  { return 'partial'; }
+    if ($obligationStatus === 'UNPAID')   { return 'unpaid'; }
+    return 'not_assessed';
+}
+
 // ---- GET: list/search / fetch by id ----
 if ($method === 'GET') {
     $district = $_GET['district_id'] ?? null;
@@ -88,6 +105,27 @@ if ($method === 'GET') {
                 }
             }
         }
+        // The id fetch is also the edit form's source, and that form names the tax
+        // status in its super-admin override banner — derive it exactly like the list.
+        $curYearId = (int)date('Y');
+        foreach ($rows as &$row) {
+            $ts = $pdo->prepare("SELECT o.status,
+                    (SELECT COUNT(*) FROM payments pm
+                      WHERE pm.parcel_id = o.parcel_id AND pm.fee_year = o.fee_year AND pm.status = 'SUBMITTED') AS pay_submitted,
+                    (SELECT COUNT(*) FROM payments pm
+                      WHERE pm.parcel_id = o.parcel_id AND pm.fee_year = o.fee_year AND pm.status = 'ISSUED') AS pay_issued
+                FROM fee_obligations o
+                WHERE o.parcel_id = :pid AND o.fee_year = :fy");
+            $ts->execute([':pid' => (int)$row['id'], ':fy' => $curYearId]);
+            $t = $ts->fetch() ?: [];
+            $row['tax_status'] = parcel_tax_status_code(
+                $t['status'] ?? null,
+                (int)($t['pay_submitted'] ?? 0),
+                (int)($t['pay_issued'] ?? 0)
+            );
+            $row['tax_year'] = $curYearId;
+        }
+        unset($row);
         json_ok(['parcels' => $rows, 'count' => count($rows)], 200);
     }
 
@@ -202,20 +240,11 @@ if ($method === 'GET') {
     // Derive the display state for the current fee year. Money states are read from the
     // obligation; a live slip only changes the label before the obligation settles.
     foreach ($parcels as &$p) {
-        $os  = $p['obligation_status'] ?? null;
-        $sub = (int)($p['pay_submitted'] ?? 0);
-        $iss = (int)($p['pay_issued'] ?? 0);
-        if ($os === 'PAID')          { $code = 'paid'; }
-        elseif ($os === 'OVERPAID')  { $code = 'overpaid'; }
-        elseif ($os === 'WAIVED')    { $code = 'waived'; }
-        elseif ($os === 'REFUNDED')  { $code = 'refunded'; }
-        elseif ($os === 'DISPUTED')  { $code = 'disputed'; }
-        elseif ($sub > 0)            { $code = 'submitted'; }
-        elseif ($iss > 0)            { $code = 'issued'; }
-        elseif ($os === 'PARTIAL')   { $code = 'partial'; }
-        elseif ($os === 'UNPAID')    { $code = 'unpaid'; }
-        else                         { $code = 'not_assessed'; }
-        $p['tax_status']    = $code;
+        $p['tax_status'] = parcel_tax_status_code(
+            $p['obligation_status'] ?? null,
+            (int)($p['pay_submitted'] ?? 0),
+            (int)($p['pay_issued'] ?? 0)
+        );
         $p['tax_year']      = $curYear;
         $p['arrears_years'] = (int)($p['arrears_years'] ?? 0);
     }

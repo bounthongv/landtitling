@@ -164,6 +164,24 @@ function admin_nav($role) {
 }
 
 /** Active province name (basic data), falling back to the seeded default. */
+// Derived "tax status" for the current fee year — the code comes from the API
+// (parcels.php derives it from the obligation + live slip), the wording lives here
+// so the registry and the parcel page describe the same state the same way.
+function tax_status_meta(): array {
+    return [
+        'not_assessed' => ['label' => t('Not assessed'), 'pill' => 'draft'],
+        'unpaid'       => ['label' => t('Unpaid'),       'pill' => 'unpaid'],
+        'partial'      => ['label' => t('Partial'),      'pill' => 'partial'],
+        'issued'       => ['label' => t('Awaiting payment'), 'pill' => 'issued'],
+        'submitted'    => ['label' => t('Awaiting proof'), 'pill' => 'submitted'],
+        'paid'         => ['label' => t('Paid'),         'pill' => 'paid'],
+        'overpaid'     => ['label' => t('Overpaid'),     'pill' => 'overpaid'],
+        'waived'       => ['label' => t('Waived'),       'pill' => 'waived'],
+        'refunded'     => ['label' => t('Refunded'),     'pill' => 'refunded'],
+        'disputed'     => ['label' => t('Disputed'),     'pill' => 'disputed'],
+    ];
+}
+
 function admin_province_name() {
     global $api_base;
     static $name = null;

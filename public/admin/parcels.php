@@ -140,19 +140,7 @@ $roadMap = [
 
 // Derived current-year tax state from the API (obligation + live slip), not stored on
 // the parcel. `pill` reuses the existing status colours in style.php.
-$taxMeta = [
-    'not_assessed' => ['label' => t('Not assessed'), 'pill' => 'draft'],
-    'unpaid'       => ['label' => t('Unpaid'),       'pill' => 'unpaid'],
-    'partial'      => ['label' => t('Partial'),      'pill' => 'partial'],
-    'issued'       => ['label' => t('Awaiting payment'), 'pill' => 'issued'],
-    'submitted'    => ['label' => t('Awaiting proof'), 'pill' => 'submitted'],
-    'paid'         => ['label' => t('Paid'),         'pill' => 'paid'],
-    'overpaid'     => ['label' => t('Overpaid'),     'pill' => 'overpaid'],
-    'waived'       => ['label' => t('Waived'),       'pill' => 'waived'],
-    'refunded'     => ['label' => t('Refunded'),     'pill' => 'refunded'],
-    'disputed'     => ['label' => t('Disputed'),     'pill' => 'disputed'],
-];
-?>
+$taxMeta = tax_status_meta();?>
 <!DOCTYPE html>
 <html lang="<?= i18n_current() ?>">
 <head>
@@ -272,7 +260,7 @@ $taxMeta = [
                         // submits force=1 (the API re-checks is_super + PARCEL_EDIT_OVERRIDE). ?>
                   <a class="btn btn-sm" href="<?= e($base . '/parcel_entry.php?id=' . (int)$p['id'] . '&force=1') ?>"
                      style="background:#5b6472; color:#fff; border:1px solid #454d59;"
-                     title="<?= te('Super-admin override: a fee slip has already been issued, editing is allowed for demonstration.') ?>"><?= te('Edit') ?></a>
+                     title="<?= te('Super-admin override: tax status {status} — editing is allowed for demonstration.', ['status' => ($taxMeta[$p['tax_status'] ?? 'not_assessed'] ?? $taxMeta['not_assessed'])['label']]) ?>"><?= te('Edit') ?></a>
                 <?php else: ?>
                   <button class="btn btn-sm" type="button" style="background:#5b6472; color:#fff; cursor:help; border:1px solid #454d59;"
                           title="<?= te('A fee slip has already been issued for this parcel, so it cannot be edited.') ?>"

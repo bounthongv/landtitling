@@ -455,7 +455,15 @@ $forceOverride = $editId > 0
   <main class="main">
     <h1><?= te('Parcel Entry') ?></h1>
     <?php if ($forceOverride): ?>
-    <p class="flash err" style="margin-bottom:12px;"><?= te('Super-admin override: this parcel already has a fee slip. Saving will change the parcel and re-price the open slip; a PAID amount is not rewritten.') ?></p>
+    <?php
+      // Name the real state instead of the blanket "has a fee slip": a parcel can be
+      // awaiting payment, awaiting proof, paid, disputed… The status comes from the
+      // same derivation the registry list uses.
+      $tsCode  = (string)($editParcel['tax_status'] ?? 'not_assessed');
+      $tsMeta  = tax_status_meta();
+      $tsLabel = ($tsMeta[$tsCode] ?? $tsMeta['not_assessed'])['label'];
+    ?>
+    <p class="flash err" style="margin-bottom:12px;"><?= te('Super-admin override: tax status {status} — editing is allowed for demonstration. Saving changes the parcel and re-prices the open slip; a PAID amount is not rewritten.', ['status' => $tsLabel]) ?></p>
     <?php endif; ?>
     <?php if ($is_manager): ?>
     <p class="sub" style="margin-bottom:12px;"><?= te('Read-only access: you can view every screen but cannot make changes.') ?></p>
