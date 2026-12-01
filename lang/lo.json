@@ -829,5 +829,5 @@
   "Edit anyway": "ແກ້ໄຂຕໍ່",
   "This parcel has a live fee slip. Editing it is a super-admin override and may change the amount on the open slip. Continue?": "ຕອນດິນນີ້ມີໃບຊຳລະທີ່ຍັງໃຊ້ຢູ່. ການແກ້ໄຂເປັນການຂ້າມສິດຂອງຜູ້ດູແລລະບົບ ແລະ ອາດປ່ຽນຈຳນວນເງິນໃນໃບຊຳລະທີ່ເປີດຢູ່. ສືບຕໍ່ບໍ?",
   "Super-admin override: tax status {status} — editing is allowed for demonstration.": "ສິດພິເສດ super admin: ສະຖານະພາສີ {status} — ອະນຸຍາດໃຫ້ແກ້ໄຂເພື່ອການທົດສອບ.",
-  "Super-admin override: tax status {status} — editing is allowed for demonstration. Saving changes the parcel and re-prices the open slip; a PAID amount is not rewritten.": "ສິດພິເສດ super admin: ສະຖານະພາສີ {status} — ອະນຸຍາດໃຫ້ແກ້ໄຂເພື່ອການທົດສອບ. ການບັນທຶກຈະປ່ຽນຕອນດິນ ແລະ ປັບລາຄາໃບຊໍາລະທີ່ເປີດຢູ່; ຈໍານວນທີ່ຈ່າຍແລ້ວຈະບໍ່ຖືກຂຽນຄືນ."
+  "Super-admin override: tax status {status} — editing is allowed for demonstration. Saving changes the parcel data and may leave the system data inconsistent.": "ສິດພິເສດ super admin: ສະຖານະພາສີ {status} — ອະນຸຍາດໃຫ້ແກ້ໄຂເພື່ອການທົດສອບ. ການບັນທຶກຈະປ່ຽນຂໍ້ມູນຕອນດິນ ອາດເຮັດໃຫ້ຂໍ້ມູນໃນລະບົບບໍ່ສອດຄ່ອງກັນ."
 }

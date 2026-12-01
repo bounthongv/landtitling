@@ -457,13 +457,14 @@ $forceOverride = $editId > 0
     <?php if ($forceOverride): ?>
     <?php
       // Name the real state instead of the blanket "has a fee slip": a parcel can be
-      // awaiting payment, awaiting proof, paid, disputed… The status comes from the
-      // same derivation the registry list uses.
+      // awaiting payment, awaiting proof, paid, disputed… The consequence is stated
+      // in general terms on purpose — what a save does to an already-issued slip
+      // depends on its state, and the officer does not need a promise here.
       $tsCode  = (string)($editParcel['tax_status'] ?? 'not_assessed');
       $tsMeta  = tax_status_meta();
       $tsLabel = ($tsMeta[$tsCode] ?? $tsMeta['not_assessed'])['label'];
     ?>
-    <p class="flash err" style="margin-bottom:12px;"><?= te('Super-admin override: tax status {status} — editing is allowed for demonstration. Saving changes the parcel and re-prices the open slip; a PAID amount is not rewritten.', ['status' => $tsLabel]) ?></p>
+    <p class="flash err" style="margin-bottom:12px;"><?= te('Super-admin override: tax status {status} — editing is allowed for demonstration. Saving changes the parcel data and may leave the system data inconsistent.', ['status' => $tsLabel]) ?></p>
     <?php endif; ?>
     <?php if ($is_manager): ?>
     <p class="sub" style="margin-bottom:12px;"><?= te('Read-only access: you can view every screen but cannot make changes.') ?></p>
