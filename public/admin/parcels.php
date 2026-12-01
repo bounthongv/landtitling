@@ -268,9 +268,11 @@ $taxMeta = [
             <?php if ($canEdit): $locked = (int)($p['payment_count'] ?? 0) > 0; ?>
               <?php if ($locked): ?>
                 <?php if (!empty($user['is_super'])): ?>
-                  <a class="btn btn-sm" href="<?= e($base . '/parcel.php?id=' . (int)$p['id']) ?>"
+                  <?php // Super admin: demo override — straight to the edit form, which warns and
+                        // submits force=1 (the API re-checks is_super + PARCEL_EDIT_OVERRIDE). ?>
+                  <a class="btn btn-sm" href="<?= e($base . '/parcel_entry.php?id=' . (int)$p['id'] . '&force=1') ?>"
                      style="background:#5b6472; color:#fff; border:1px solid #454d59;"
-                     title="<?= te('A fee slip has already been issued for this parcel, so it cannot be edited.') ?>"><?= te('Edit') ?></a>
+                     title="<?= te('Super-admin override: a fee slip has already been issued, editing is allowed for demonstration.') ?>"><?= te('Edit') ?></a>
                 <?php else: ?>
                   <button class="btn btn-sm" type="button" style="background:#5b6472; color:#fff; cursor:help; border:1px solid #454d59;"
                           title="<?= te('A fee slip has already been issued for this parcel, so it cannot be edited.') ?>"

@@ -199,8 +199,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'delet
     </div>
     <?php if (!$is_manager && ($parcel['status'] ?? '') !== 'archived'): ?>
     <div class="form-actions" style="margin-top:16px;">
-      <?php if ((int)($parcel['payment_count'] ?? 0) > 0): ?>
+      <?php if ((int)($parcel['payment_count'] ?? 0) > 0 && empty($user['is_super'])): ?>
         <p class="sub"><?= te('A fee slip has already been issued for this parcel, so it cannot be edited.') ?></p>
+      <?php elseif ((int)($parcel['payment_count'] ?? 0) > 0): ?>
+        <p class="sub"><?= te('Super-admin override: a fee slip has already been issued, editing is allowed for demonstration.') ?></p>
+        <a href="<?= $base ?>/parcel_entry.php?id=<?= (int)$parcel['id'] ?>&force=1" class="btn btn-gold"><?= te('Edit parcel') ?></a>
       <?php else: ?>
         <a href="<?= $base ?>/parcel_entry.php?id=<?= (int)$parcel['id'] ?>" class="btn btn-gold"><?= te('Edit parcel') ?></a>
       <?php endif; ?>
