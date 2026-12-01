@@ -829,5 +829,21 @@
   "Edit anyway": "ແກ້ໄຂຕໍ່",
   "This parcel has a live fee slip. Editing it is a super-admin override and may change the amount on the open slip. Continue?": "ຕອນດິນນີ້ມີໃບຊຳລະທີ່ຍັງໃຊ້ຢູ່. ການແກ້ໄຂເປັນການຂ້າມສິດຂອງຜູ້ດູແລລະບົບ ແລະ ອາດປ່ຽນຈຳນວນເງິນໃນໃບຊຳລະທີ່ເປີດຢູ່. ສືບຕໍ່ບໍ?",
   "Super-admin override: tax status {status} — editing is allowed for demonstration.": "ສິດພິເສດ super admin: ສະຖານະພາສີ {status} — ອະນຸຍາດໃຫ້ແກ້ໄຂເພື່ອການທົດສອບ.",
-  "Super-admin override: tax status {status} — editing is allowed for demonstration. Saving changes the parcel data and may leave the system data inconsistent.": "ສິດພິເສດ super admin: ສະຖານະພາສີ {status} — ອະນຸຍາດໃຫ້ແກ້ໄຂເພື່ອການທົດສອບ. ການບັນທຶກຈະປ່ຽນຂໍ້ມູນຕອນດິນ ອາດເຮັດໃຫ້ຂໍ້ມູນໃນລະບົບບໍ່ສອດຄ່ອງກັນ."
+  "Super-admin override: tax status {status} — editing is allowed for demonstration. Saving changes the parcel data and may leave the system data inconsistent.": "ສິດພິເສດ super admin: ສະຖານະພາສີ {status} — ອະນຸຍາດໃຫ້ແກ້ໄຂເພື່ອການທົດສອບ. ການບັນທຶກຈະປ່ຽນຂໍ້ມູນຕອນດິນ ອາດເຮັດໃຫ້ຂໍ້ມູນໃນລະບົບບໍ່ສອດຄ່ອງກັນ.",
+  "-- select district first --": "-- ເລືອກເມືອງກ່ອນ --",
+  "Import &amp; Match": "ນຳເຂົ້າ ແລະ ຈັບຄູ່",
+  "Import a CSV of parcels. Download the template, fill it in, then upload.": "ນຳເຂົ້າຕອນດິນຈາກໄຟລ໌ CSV. ດາວໂຫຼດແບບຟອມ, ຕື່ມຂໍ້ມູນ ແລ້ວອັບໂຫຼດ.",
+  "Bank": "ທະນາຄານ",
+  "— select —": "— ເລືອກ —",
+  "on {date}": "ເມື່ອ {date}",
+  "Agent cash collections": "ການເກັບເງິນສົດຂອງຕົວແທນ",
+  "Cash collections received by village agents in the period": "ເງິນສົດທີ່ຕົວແທນບ້ານເກັບໄດ້ ໃນໄລຍະເວລານີ້",
+  "Zone letter": "ຕົວອັກສອນເຂດ",
+  "Prefix for zone codes in this district (A, B, …).": "ຕົວອັກສອນນຳໜ້າລະຫັດເຂດຂອງເມືອງນີ້ (A, B, …).",
+  "Zone rates — zone × road access": "ອັດຕາພາສີຕາມເຂດ — ເຂດ × ທາງເຂົ້າ",
+  "Zone code, Lao name and at least one positive rate are required.": "ຕ້ອງມີລະຫັດເຂດ, ຊື່ພາສາລາວ ແລະ ອັດຕາຢ່າງໜ້ອຍໜຶ່ງຄ່າທີ່ຫຼາຍກວ່າ 0.",
+  "Fee = zone rate for the parcel’s road access × area. Each zone has four rates: main road, branch road, alley, and no road. Districts own a letter so codes stay unique (e.g. A1–A4 in district 1301). Rates below are placeholders until the province supplies the official figures.": "ຄ່າພາສີ = ອັດຕາພາສີຕາມທາງເຂົ້າຂອງຕອນດິນ × ເນື້ອທີ່. ແຕ່ລະເຂດມີ 4 ອັດຕາ: ທາງຫຼວງ, ທາງແຍກ, ທາງຮ່ອມ, ແລະ ບໍ່ມີທາງເຂົ້າ. ແຕ່ລະເມືອງມີຕົວອັກສອນຂອງຕົນ ເພື່ອໃຫ້ລະຫັດບໍ່ຊ້ຳກັນ (ເຊັ່ນ A1–A4 ໃນເມືອງ 1301). ອັດຕາຂ້າງລຸ່ມເປັນຄ່າຕົວຢ່າງ ຈົນກວ່າແຂວງຈະໃຫ້ຕົວເລກທາງການ.",
+  "No zones yet — add one.": "ຍັງບໍ່ມີເຂດ — ເພີ່ມເຂດໃໝ່.",
+  "— unassigned / legacy —": "— ບໍ່ໄດ້ກຳນົດ / ຂໍ້ມູນເກົ່າ —",
+  "Sort order": "ລຳດັບການສະແດງ"
 }
