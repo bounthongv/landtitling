@@ -57,7 +57,9 @@ if ($method === 'GET') {
 
     if ($id) {
         $stmt = $pdo->prepare("SELECT p.*, d.name_lo AS district_name, d.province_id AS district_province_id,
-                v.name_lo AS village_name
+                v.name_lo AS village_name,
+                (SELECT COUNT(*) FROM payments pm
+                  WHERE pm.parcel_id = p.id AND pm.status IN ('ISSUED','SUBMITTED','PAID')) AS payment_count
             FROM parcels p JOIN districts d ON d.id = p.district_id JOIN villages v ON v.id = p.village_id
             WHERE p.id = :id");
         $stmt->execute([':id' => $id]);
