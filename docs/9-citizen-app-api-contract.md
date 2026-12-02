@@ -84,11 +84,20 @@ created. Sign-up and sign-in are the same call.
 | Field | Notes |
 |-------|-------|
 | `phone` | Any Lao format: `020 5555 1234`, `02055551234`, `+856 20 5555 1234`, or the bare subscriber part `55551234`. Normalise to digits + country code, no leading zero: `8562055551234`. |
+| `confirm_new` | Optional. `true` only after the citizen has seen the `similar_account` warning and chosen to create a new account anyway. |
 
 **Behaviour**
 
 - No user with that phone → create one: `role='citizen'`, `phone=<normalised>`,
   `email=NULL`. No password, no PIN.
+- **Typo guard (`confirm_new`).** Before creating an account, the server looks for
+  an existing citizen account that owns at least one parcel and whose number is
+  one digit (or two edits) away from the typed one. If there is one, the call is
+  refused with `409 similar_account` and the citizen is asked to check the number.
+  Re-posting with `"confirm_new": true` creates the new account anyway, so nobody
+  is locked out. Without this, one mistyped digit silently opens a second, empty
+  account — and the citizen reads "no land on your name" while their parcels sit
+  on the old account (this happened in production: `…55799292` vs `…55199292`).
 - A user exists → issue a token for it.
 - `users.email` stays NULL. The unique index on it is partial
   (`WHERE email IS NOT NULL`), so any number of NULLs is fine.

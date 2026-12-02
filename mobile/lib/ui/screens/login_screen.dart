@@ -48,8 +48,37 @@ class _LoginScreenState extends State<LoginScreen> {
         username: _usernameController.text,
         password: _passwordController.text,
       );
-    } else {
-      await auth.signIn(phone: _phoneController.text);
+      return;
+    }
+
+    await auth.signIn(phone: _phoneController.text);
+    if (!mounted || auth.isAuthenticated) return;
+
+    // One mistyped digit would otherwise sign the citizen into a brand-new,
+    // empty account — and their parcels stay on the old one. The server refuses
+    // a number that is one or two digits from an account that owns land; give
+    // them the choice instead of silently creating a second account.
+    if (auth.errorCode == 'similar_account') {
+      final createAnyway = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+          title: Text(Strings.t('similarAccountTitle')),
+          content: Text(Strings.t('similarAccountBody')),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(ctx).pop(false),
+              child: Text(Strings.t('reenter')),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(ctx).pop(true),
+              child: Text(Strings.t('continueAnyway')),
+            ),
+          ],
+        ),
+      );
+      if (createAnyway == true && mounted) {
+        await auth.signIn(phone: _phoneController.text, confirmNew: true);
+      }
     }
   }
 

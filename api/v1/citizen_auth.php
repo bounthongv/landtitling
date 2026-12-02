@@ -71,7 +71,38 @@ $stmt->execute([':p' => $phone]);
 $user = $stmt->fetch();
 
 $created = false;
+$confirmNew = !empty($body['confirm_new']);
 if (!$user) {
+    // Typo guard. Sign-in is the phone number, so one mistyped digit silently
+    // creates a second, empty account — the citizen then reads "no land on your
+    // name" while their real account holds the parcels (observed in production:
+    // ...55799292 vs ...55199292, one digit apart, 19 seconds later).
+    // Before creating anything, look for an existing citizen account that owns
+    // land and whose number is one or two digits away. Nothing is revealed about
+    // that account beyond "a similar number has land"; passing confirm_new=true
+    // proceeds anyway, so a genuine new citizen is never locked out.
+    if (!$confirmNew) {
+        $candStmt = $pdo->query("SELECT u.id, u.phone FROM users u
+            WHERE u.role = 'citizen' AND u.phone IS NOT NULL AND u.phone <> ''
+              AND EXISTS (SELECT 1 FROM parcel_owners po
+                          JOIN owners o ON o.id = po.owner_id
+                          WHERE o.citizen_user_id = u.id)");
+        $near = null;
+        foreach ($candStmt->fetchAll() as $c) {
+            $cp = (string)$c['phone'];
+            if ($cp === $phone || abs(strlen($cp) - strlen($phone)) > 1) { continue; }
+            if (levenshtein($cp, $phone) <= 2) { $near = (int)$c['id']; break; }
+        }
+        if ($near !== null) {
+            fee_audit($pdo, null, 'citizen_signin_refused', 'user', $near,
+                ['phone' => $phone, 'reason' => 'similar_account']);
+            json_error(
+                'Another account with a very similar phone number already has land registered. '
+                . 'Check the number you typed. If it is correct, confirm to create a new account.',
+                409, 'similar_account');
+        }
+    }
+
     // Platform-wide cap on account creation. Existing citizens are never
     // blocked by this — the guard sits inside the "no such user" branch, so a
     // citizen who has signed in before is unaffected by the signup pause.
@@ -102,7 +133,7 @@ fee_audit(
     $created ? 'citizen_signup' : 'citizen_signin',
     'user',
     (int)$user['id'],
-    ['phone' => $phone, 'created' => $created]
+    ['phone' => $phone, 'created' => $created, 'confirmed_new' => $confirmNew ?: null]
 );
 
 json_ok([

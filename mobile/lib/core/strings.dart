@@ -83,6 +83,12 @@ class Strings {
     'noParcels': 'ບໍ່ມີຕອນດິນໃນຊື່ທ່ານ',
     'noParcelsHint':
         'ຕອນດິນຈະປາກົດຢູ່ນີ້ ຫຼັງຈາກທ່ານຄົ້ນຫາ ແລະ ເພີ່ມໃສ່ຕອນດິນຂອງຂ້ອຍ.',
+    'signedInAs': 'ເຂົ້າສູ່ລະບົບດ້ວຍເບີ',
+    'similarAccountTitle': 'ເບີໂທຄ້າຍຄືກັນມີຕອນດິນແລ້ວ',
+    'similarAccountBody':
+        'ມີບັນຊີອື່ນທີ່ໃຊ້ເບີໂທຄ້າຍຄືກັນ ແລະ ມີຕອນດິນລົງທະບຽນແລ້ວ. ກະລຸນາກວດສອບເບີໂທທີ່ທ່ານພິມ. ຫາກຖືກຕ້ອງແລ້ວ ສາມາດສ້າງບັນຊີໃໝ່ໄດ້.',
+    'reenter': 'ພິມເບີໃໝ່',
+    'continueAnyway': 'ສ້າງບັນຊີໃໝ່',
     'noPayments': 'ຍັງບໍ່ມີການຊຳລະ',
     'loading': 'ກຳລັງໂຫຼດ...',
     'retry': 'ລອງໃໝ່',
@@ -220,6 +226,12 @@ class Strings {
     'noParcels': 'No parcels on your account',
     'noParcelsHint':
         'Your parcels appear here after you look one up and add it to My parcels.',
+    'signedInAs': 'Signed in as',
+    'similarAccountTitle': 'A similar number already has land',
+    'similarAccountBody':
+        'Another account with a very similar phone number already has land registered. Check the number you typed — if it is correct you can still create a new account.',
+    'reenter': 'Re-enter the number',
+    'continueAnyway': 'Create a new account',
     'noPayments': 'No payments yet',
     'loading': 'Loading...',
     'retry': 'Retry',

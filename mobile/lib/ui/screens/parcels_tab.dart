@@ -6,6 +6,7 @@ import '../../core/strings.dart';
 import '../../core/theme.dart';
 import '../../models/obligation.dart';
 import '../../models/parcel.dart';
+import '../../state/auth_controller.dart';
 import '../../state/parcels_controller.dart';
 import '../widgets/common.dart';
 import '../widgets/status_chip.dart';
@@ -31,6 +32,12 @@ class _ParcelsTabState extends State<ParcelsTab> {
     });
   }
 
+  String _emptyHint(BuildContext context) {
+    final phone = context.read<AuthController>().phone;
+    if (phone == null || phone.isEmpty) return Strings.t('noParcelsHint');
+    return '${Strings.t('noParcelsHint')}\n\n${Strings.t('signedInAs')} $phone';
+  }
+
   @override
   Widget build(BuildContext context) {
     final controller = context.watch<ParcelsController>();
@@ -54,7 +61,10 @@ class _ParcelsTabState extends State<ParcelsTab> {
               child: EmptyState(
                 icon: Icons.landscape_outlined,
                 title: Strings.t('noParcels'),
-                hint: Strings.t('noParcelsHint'),
+                // Name the signed-in number: with phone-only sign-in a mistyped
+                // digit lands the citizen in a different, empty account, and
+                // "no parcels" then looks like lost data.
+                hint: _emptyHint(context),
                 action: FilledButton.icon(
                   onPressed: () => Navigator.of(context).push(
                     MaterialPageRoute<void>(

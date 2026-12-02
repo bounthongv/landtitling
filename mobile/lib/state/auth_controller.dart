@@ -32,6 +32,12 @@ class AuthController extends ChangeNotifier {
   bool justCreated = false;
 
   String? error;
+
+  /// Machine code of the last failure (`ApiException.code`), so a screen can
+  /// react to a specific refusal — `similar_account` means "an account with a
+  /// very similar number already has land; check the number you typed".
+  String? errorCode;
+
   bool busy = false;
 
   bool get isAuthenticated =>
@@ -91,14 +97,19 @@ class AuthController extends ChangeNotifier {
   }
 
   /// Sign in with a phone number, creating the account on first use.
-  Future<bool> signIn({required String phone}) async {
+  ///
+  /// [confirmNew] is only sent after the citizen has seen the "a similar number
+  /// already has land" warning and chosen to create a new account anyway.
+  Future<bool> signIn({required String phone, bool confirmNew = false}) async {
     busy = true;
     error = null;
+    errorCode = null;
     notifyListeners();
     try {
       final data = await _api.postData('citizen_auth.php', {
         'action': 'phone/signin',
         'phone': phone.trim(),
+        if (confirmNew) 'confirm_new': true,
       });
       final token = data['token'] as String?;
       if (token == null || token.isEmpty) {
@@ -123,6 +134,7 @@ class AuthController extends ChangeNotifier {
     } on ApiException catch (e) {
       busy = false;
       error = e.message;
+      errorCode = e.code;
       notifyListeners();
       return false;
     }
